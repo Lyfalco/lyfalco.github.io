@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ev Defterim – Shopping List &amp; Home Expenses</title>
+<meta name="description" content="Ev Defterim: shared shopping list, home inventory and household expense tracking for iPhone. No account, no ads, no tracking.">
+<meta name="t-tr" content="Ev Defterim – Alışveriş Listesi &amp; Ev Gideri">
+<meta name="t-en" content="Ev Defterim – Shopping List &amp; Home Expenses">
+<meta name="t-de" content="Ev Defterim – Einkaufsliste &amp; Haushaltsausgaben">
+<meta name="t-fr" content="Ev Defterim – Liste de courses &amp; dépenses du foyer">
+<meta name="t-es" content="Ev Defterim – Lista de la compra y gastos del hogar">
+<meta name="t-it" content="Ev Defterim – Lista della spesa e spese di casa">
+<meta name="t-pt-BR" content="Ev Defterim – Lista de compras e gastos da casa">
+<meta name="t-ar" content="Ev Defterim – قائمة التسوّق ومصاريف البيت">
+<meta name="t-ja" content="Ev Defterim – 買い物リスト＆家の支出">
+<meta name="t-ko" content="Ev Defterim – 장보기 목록 &amp; 생활비">
+<meta name="t-zh-Hans" content="Ev Defterim – 购物清单与家庭开支">
+<meta name="t-id" content="Ev Defterim – Daftar Belanja &amp; Pengeluaran Rumah">
+<meta name="t-ru" content="Ev Defterim – Список покупок и расходы дома">
+<meta name="t-uk" content="Ev Defterim – Список покупок і витрати дому">
+<meta name="t-pl" content="Ev Defterim – Lista zakupów i wydatki domu">
+<meta name="t-nl" content="Ev Defterim – Boodschappenlijst &amp; huisuitgaven">
+<meta name="t-sv" content="Ev Defterim – Inköpslista &amp; hemmets utgifter">
+<meta name="t-zh-Hant" content="Ev Defterim – 購物清單與家庭開銷">
+<meta name="t-vi" content="Ev Defterim – Danh sách đi chợ &amp; chi tiêu gia đình">
+<meta name="t-th" content="Ev Defterim – รายการซื้อของและค่าใช้จ่ายบ้าน">
+<meta name="theme-color" content="#24344D">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css?v=1">
+<script src="assets/lang.js?v=2"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="index.html"><img src="assets/icon.png" alt="">Ev Defterim</a>
+      <div class="links">
+        <a href="privacy.html"><span lang="tr" data-l="tr">Gizlilik</span><span lang="en" data-l="en">Privacy</span><span lang="de" data-l="de">Datenschutz</span><span lang="fr" data-l="fr">Confidentialité</span><span lang="es" data-l="es">Privacidad</span><span lang="it" data-l="it">Privacy</span><span lang="pt-BR" data-l="pt-BR">Privacidade</span><span lang="ar" data-l="ar" dir="rtl">الخصوصية</span><span lang="ja" data-l="ja">プライバシー</span><span lang="ko" data-l="ko">개인정보</span><span lang="zh-Hans" data-l="zh-Hans">隐私</span><span lang="id" data-l="id">Privasi</span><span lang="ru" data-l="ru">Конфиденциальность</span><span lang="uk" data-l="uk">Конфіденційність</span><span lang="pl" data-l="pl">Prywatność</span><span lang="nl" data-l="nl">Privacy</span><span lang="sv" data-l="sv">Integritet</span><span lang="zh-Hant" data-l="zh-Hant">隱私權</span><span lang="vi" data-l="vi">Quyền riêng tư</span><span lang="th" data-l="th">ความเป็นส่วนตัว</span></a>
+        <a href="index.html#support"><span lang="tr" data-l="tr">Destek</span><span lang="en" data-l="en">Support</span><span lang="de" data-l="de">Support</span><span lang="fr" data-l="fr">Assistance</span><span lang="es" data-l="es">Soporte</span><span lang="it" data-l="it">Assistenza</span><span lang="pt-BR" data-l="pt-BR">Suporte</span><span lang="ar" data-l="ar" dir="rtl">الدعم</span><span lang="ja" data-l="ja">サポート</span><span lang="ko" data-l="ko">지원</span><span lang="zh-Hans" data-l="zh-Hans">支持</span><span lang="id" data-l="id">Dukungan</span><span lang="ru" data-l="ru">Поддержка</span><span lang="uk" data-l="uk">Підтримка</span><span lang="pl" data-l="pl">Pomoc</span><span lang="nl" data-l="nl">Support</span><span lang="sv" data-l="sv">Support</span><span lang="zh-Hant" data-l="zh-Hant">支援</span><span lang="vi" data-l="vi">Hỗ trợ</span><span lang="th" data-l="th">ช่วยเหลือ</span></a>
+        <select id="lang" aria-label="Language"><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt-BR">Português (Brasil)</option><option value="ar">العربية</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh-Hans">简体中文</option><option value="id">Bahasa Indonesia</option><option value="ru">Русский</option><option value="uk">Українська</option><option value="pl">Polski</option><option value="nl">Nederlands</option><option value="sv">Svenska</option><option value="zh-Hant">繁體中文</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option></select>
+      </div>
+    </nav>
+    <div class="hero">
+      <div lang="tr" data-l="tr"><span class="badge">iPhone için ortak alışveriş listesi ve ev gideri takibi</span><h1>Evin defteri, cebinde.</h1><p>Alışveriş listesini ev halkıyla ortak tut, evde neyin biteceğini önceden gör, ayın ev giderini tek bakışta izle. Hesap yok, reklam yok, takip yok.</p></div>
+      <div lang="en" data-l="en"><span class="badge">Shared shopping list and household expense tracking for iPhone</span><h1>Your home&#x27;s notebook, in your pocket.</h1><p>Share the shopping list with your household, see what&#x27;s about to run out before it does, and follow the month&#x27;s home expenses at a glance. No account, no ads, no tracking.</p></div>
+      <div lang="de" data-l="de"><span class="badge">Gemeinsame Einkaufsliste und Haushaltsausgaben für iPhone</span><h1>Das Notizbuch deines Haushalts, immer dabei.</h1><p>Teile die Einkaufsliste mit deinem Haushalt, sieh rechtzeitig, was bald leer ist, und behalte die Haushaltsausgaben des Monats im Blick. Kein Konto, keine Werbung, kein Tracking.</p></div>
+      <div lang="fr" data-l="fr"><span class="badge">Liste de courses partagée et suivi des dépenses du foyer pour iPhone</span><h1>Le carnet de ta maison, dans ta poche.</h1><p>Partage la liste de courses avec ton foyer, vois à l&#x27;avance ce qui va manquer et suis les dépenses du foyer du mois d&#x27;un coup d&#x27;œil. Sans compte, sans pub, sans suivi.</p></div>
+      <div lang="es" data-l="es"><span class="badge">Lista de la compra compartida y seguimiento de gastos del hogar para iPhone</span><h1>El cuaderno de tu casa, en tu bolsillo.</h1><p>Comparte la lista de la compra con tu familia, ve con antelación lo que se va a acabar y sigue los gastos del hogar del mes de un vistazo. Sin cuenta, sin anuncios, sin seguimiento.</p></div>
+      <div lang="it" data-l="it"><span class="badge">Lista della spesa condivisa e monitoraggio delle spese di casa per iPhone</span><h1>Il quaderno di casa, in tasca.</h1><p>Condividi la lista della spesa con la famiglia, scopri in anticipo cosa sta per finire e segui le spese di casa del mese a colpo d&#x27;occhio. Niente account, niente pubblicità, niente tracciamento.</p></div>
+      <div lang="pt-BR" data-l="pt-BR"><span class="badge">Lista de compras compartilhada e acompanhamento de gastos da casa para iPhone</span><h1>O caderno da sua casa, no seu bolso.</h1><p>Compartilhe a lista de compras com a família, veja antes o que está para acabar e acompanhe os gastos da casa do mês num relance. Sem conta, sem anúncios, sem rastreamento.</p></div>
+      <div lang="ar" data-l="ar" dir="rtl"><span class="badge">قائمة تسوّق مشتركة وتتبّع مصاريف البيت على iPhone</span><h1>دفتر بيتك في جيبك.</h1><p>شارك قائمة التسوّق مع أهل البيت، واعرف مسبقًا ما سينفد، وتابع مصاريف البيت لهذا الشهر بنظرة واحدة. بلا حساب ولا إعلانات ولا تتبّع.</p></div>
+      <div lang="ja" data-l="ja"><span class="badge">iPhone 向けの共有買い物リストと家の支出記録</span><h1>家のノートを、ポケットに。</h1><p>買い物リストを家族と共有し、なくなりそうなものを前もって知り、今月の家の支出をひと目で確認。アカウント不要、広告なし、トラッキングなし。</p></div>
+      <div lang="ko" data-l="ko"><span class="badge">iPhone용 공유 장보기 목록과 생활비 기록</span><h1>우리 집 노트를 주머니에.</h1><p>장보기 목록을 가족과 함께 쓰고, 떨어지기 전에 미리 알고, 이번 달 생활비를 한눈에 확인하세요. 계정 없음, 광고 없음, 추적 없음.</p></div>
+      <div lang="zh-Hans" data-l="zh-Hans"><span class="badge">iPhone 上的共享购物清单和家庭开支记录</span><h1>家里的记事本，随身带。</h1><p>与家人共享购物清单，提前知道什么快用完了，一眼看清本月的家庭开支。无需账号，无广告，无追踪。</p></div>
+      <div lang="id" data-l="id"><span class="badge">Daftar belanja bersama dan pencatatan pengeluaran rumah untuk iPhone</span><h1>Buku catatan rumahmu, di sakumu.</h1><p>Bagikan daftar belanja dengan anggota rumah, ketahui lebih dulu apa yang akan habis, dan pantau pengeluaran rumah bulan ini sekilas. Tanpa akun, tanpa iklan, tanpa pelacakan.</p></div>
+      <div lang="ru" data-l="ru"><span class="badge">Общий список покупок и учёт расходов дома для iPhone</span><h1>Тетрадь твоего дома — в кармане.</h1><p>Делись списком покупок с домашними, заранее знай, что скоро закончится, и следи за расходами дома за месяц с одного взгляда. Без аккаунта, рекламы и слежки.</p></div>
+      <div lang="uk" data-l="uk"><span class="badge">Спільний список покупок і облік витрат дому для iPhone</span><h1>Зошит твого дому — у кишені.</h1><p>Ділися списком покупок із домашніми, заздалегідь знай, що скоро закінчиться, і стеж за витратами дому за місяць з одного погляду. Без облікового запису, реклами й стеження.</p></div>
+      <div lang="pl" data-l="pl"><span class="badge">Wspólna lista zakupów i śledzenie wydatków domu na iPhone’a</span><h1>Zeszyt Twojego domu w kieszeni.</h1><p>Dziel się listą zakupów z domownikami, z wyprzedzeniem wiedz, co się kończy, i śledź wydatki domu w miesiącu jednym spojrzeniem. Bez konta, reklam i śledzenia.</p></div>
+      <div lang="nl" data-l="nl"><span class="badge">Gedeelde boodschappenlijst en huisuitgaven bijhouden op de iPhone</span><h1>Het schrift van je huis, in je broekzak.</h1><p>Deel de boodschappenlijst met je huisgenoten, weet vooraf wat bijna op is en volg de huisuitgaven van de maand in één oogopslag. Geen account, geen advertenties, geen tracking.</p></div>
+      <div lang="sv" data-l="sv"><span class="badge">Delad inköpslista och koll på hemmets utgifter för iPhone</span><h1>Hemmets anteckningsbok, i fickan.</h1><p>Dela inköpslistan med hushållet, se i förväg vad som snart tar slut och följ månadens utgifter i en blick. Inget konto, ingen reklam, ingen spårning.</p></div>
+      <div lang="zh-Hant" data-l="zh-Hant"><span class="badge">iPhone 上的共享購物清單與家庭開銷記錄</span><h1>家裡的筆記本，放進口袋。</h1><p>和家人共用購物清單，提前知道什麼快用完，一眼看清本月家庭開銷。不用帳號、沒有廣告、沒有追蹤。</p></div>
+      <div lang="vi" data-l="vi"><span class="badge">Danh sách đi chợ chung và theo dõi chi tiêu gia đình trên iPhone</span><h1>Cuốn sổ của ngôi nhà, trong túi bạn.</h1><p>Dùng chung danh sách đi chợ với người nhà, biết trước món nào sắp hết và xem chi tiêu gia đình trong tháng chỉ trong một cái nhìn. Không tài khoản, không quảng cáo, không theo dõi.</p></div>
+      <div lang="th" data-l="th"><span class="badge">รายการซื้อของร่วมกันและติดตามค่าใช้จ่ายบ้านสำหรับ iPhone</span><h1>สมุดประจำบ้าน ในกระเป๋าคุณ</h1><p>แชร์รายการซื้อของกับคนในบ้าน รู้ล่วงหน้าว่าอะไรใกล้หมด และดูค่าใช้จ่ายบ้านของเดือนได้ในแวบเดียว ไม่มีบัญชี ไม่มีโฆษณา ไม่มีการติดตาม</p></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<div id="support"></div>
+  <section lang="tr" data-l="tr">
+    <div class="feat"><div><b>Ortak liste</b><span class="muted">Ev halkıyla aynı liste; biri eklediğinde herkeste görünür.</span></div><div><b>Bitmeden haber</b><span class="muted">Evdeki ürünlerin çubuğu dolar; bitmeden listeye eklemeni hatırlatır.</span></div><div><b>Ev gideri</b><span class="muted">Alınanların tutarı ve faturalar; ayın ev giderini tek ekranda gösterir.</span></div><div><b>Fiş okuma</b><span class="muted">Fişin fotoğrafından tutar cihazda okunur; fotoğraf saklanmaz.</span></div></div>
+    <div class="card" id="support-tr">
+      <h2>Destek</h2>
+      <p>Bir soru, öneri ya da sorun mu var? Bize yaz: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Genelde iki iş günü içinde yanıt veririz.</p>
+      <h3>Sık sorulanlar</h3>
+      <p><b>Verilerim nerede?</b> Yalnızca iPhone&#x27;unda ve iCloud açıksa kendi iCloud hesabında. Hesap açman gerekmez.</p><p><b>Ev halkını nasıl eklerim?</b> Aile › Ev halkını davet et. Bağlantıyı istediğin uygulamayla gönder; kişinin iPhone&#x27;unda iCloud&#x27;a giriş yapılmış olmalı.</p><p><b>Pro&#x27;yu yeni telefonda nasıl açarım?</b> Aile › Satın alımları geri yükle. Evden bir kişinin Pro&#x27;su bütün eve yeter.</p><p><b>Aboneliği nasıl iptal ederim?</b> iPhone&#x27;da Ayarlar › [adın] › Abonelikler › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="en" data-l="en">
+    <div class="feat"><div><b>Shared list</b><span class="muted">One list for the whole household; when someone adds an item, everyone sees it.</span></div><div><b>Before it runs out</b><span class="muted">Each item&#x27;s bar fills up and reminds you to add it to the list in time.</span></div><div><b>Home expenses</b><span class="muted">What you bought and your bills; the month&#x27;s home expenses on one screen.</span></div><div><b>Receipt scanning</b><span class="muted">The total is read from a receipt photo on your device; the photo is not stored.</span></div></div>
+    <div class="card" id="support-en">
+      <h2>Support</h2>
+      <p>A problem, a question or an idea? Write to us: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. We usually reply within two business days.</p>
+      <h3>FAQ</h3>
+      <p><b>Where is my data?</b> Only on your iPhone and, if iCloud is on, in your own iCloud account. No sign-up needed.</p><p><b>How do I add my household?</b> Family › Invite your household. Send the link with any app; the other person must be signed in to iCloud on their iPhone.</p><p><b>How do I unlock Pro on a new phone?</b> Family › Restore purchases. One person&#x27;s Pro covers the whole home.</p><p><b>How do I cancel my subscription?</b> On your iPhone: Settings › [your name] › Subscriptions › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="de" data-l="de">
+    <div class="feat"><div><b>Gemeinsame Liste</b><span class="muted">Eine Liste für alle; fügt jemand etwas hinzu, sehen es alle.</span></div><div><b>Bevor es leer ist</b><span class="muted">Der Balken jedes Vorrats füllt sich und erinnert dich rechtzeitig.</span></div><div><b>Haushaltsausgaben</b><span class="muted">Einkäufe und Rechnungen; die Ausgaben des Monats auf einem Bildschirm.</span></div><div><b>Kassenbon-Scan</b><span class="muted">Der Betrag wird auf dem Gerät aus dem Foto gelesen; das Foto wird nicht gespeichert.</span></div></div>
+    <div class="card" id="support-de">
+      <h2>Support</h2>
+      <p>Ein Problem, eine Frage oder eine Idee? Schreib uns: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Wir antworten meist innerhalb von zwei Werktagen.</p>
+      <h3>Häufige Fragen</h3>
+      <p><b>Wo sind meine Daten?</b> Nur auf deinem iPhone und – wenn iCloud aktiv ist – in deinem eigenen iCloud-Account. Keine Registrierung nötig.</p><p><b>Wie füge ich meinen Haushalt hinzu?</b> Familie › Haushalt einladen. Sende den Link mit einer beliebigen App; die andere Person muss auf ihrem iPhone bei iCloud angemeldet sein.</p><p><b>Wie schalte ich Pro auf einem neuen iPhone frei?</b> Familie › Käufe wiederherstellen. Das Pro einer Person gilt für den ganzen Haushalt.</p><p><b>Wie kündige ich mein Abo?</b> Auf dem iPhone: Einstellungen › [dein Name] › Abos › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="fr" data-l="fr">
+    <div class="feat"><div><b>Liste partagée</b><span class="muted">Une seule liste pour le foyer ; quand quelqu&#x27;un ajoute un produit, tout le monde le voit.</span></div><div><b>Avant que ça manque</b><span class="muted">La barre de chaque produit se remplit et te prévient à temps.</span></div><div><b>Dépenses du foyer</b><span class="muted">Tes achats et tes factures ; les dépenses du mois sur un seul écran.</span></div><div><b>Lecture des tickets</b><span class="muted">Le total est lu sur l&#x27;appareil depuis la photo ; la photo n&#x27;est pas conservée.</span></div></div>
+    <div class="card" id="support-fr">
+      <h2>Assistance</h2>
+      <p>Un problème, une question ou une idée ? Écris-nous : <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Nous répondons généralement sous deux jours ouvrés.</p>
+      <h3>Questions fréquentes</h3>
+      <p><b>Où sont mes données ?</b> Uniquement sur ton iPhone et, si iCloud est activé, dans ton propre compte iCloud. Aucune inscription.</p><p><b>Comment ajouter mon foyer ?</b> Famille › Inviter le foyer. Envoie le lien avec l&#x27;app de ton choix ; l&#x27;autre personne doit être connectée à iCloud sur son iPhone.</p><p><b>Comment activer Pro sur un nouvel iPhone ?</b> Famille › Restaurer les achats. Le Pro d&#x27;une personne suffit pour toute la maison.</p><p><b>Comment résilier mon abonnement ?</b> Sur ton iPhone : Réglages › [ton nom] › Abonnements › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="es" data-l="es">
+    <div class="feat"><div><b>Lista compartida</b><span class="muted">Una lista para todo el hogar; cuando alguien añade algo, todos lo ven.</span></div><div><b>Antes de que se acabe</b><span class="muted">La barra de cada producto se llena y te avisa a tiempo.</span></div><div><b>Gastos del hogar</b><span class="muted">Lo que compras y tus facturas; los gastos del mes en una pantalla.</span></div><div><b>Lectura de tickets</b><span class="muted">El total se lee en el dispositivo desde la foto; la foto no se guarda.</span></div></div>
+    <div class="card" id="support-es">
+      <h2>Soporte</h2>
+      <p>¿Un problema, una pregunta o una idea? Escríbenos: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Solemos responder en dos días laborables.</p>
+      <h3>Preguntas frecuentes</h3>
+      <p><b>¿Dónde están mis datos?</b> Solo en tu iPhone y, si iCloud está activado, en tu propia cuenta de iCloud. Sin registro.</p><p><b>¿Cómo añado a mi familia?</b> Familia › Invitar a la familia. Envía el enlace con cualquier app; la otra persona debe tener iCloud iniciado en su iPhone.</p><p><b>¿Cómo activo Pro en un iPhone nuevo?</b> Familia › Restaurar compras. El Pro de una persona sirve para toda la casa.</p><p><b>¿Cómo cancelo mi suscripción?</b> En tu iPhone: Ajustes › [tu nombre] › Suscripciones › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="it" data-l="it">
+    <div class="feat"><div><b>Lista condivisa</b><span class="muted">Una lista per tutta la famiglia; quando qualcuno aggiunge qualcosa, lo vedono tutti.</span></div><div><b>Prima che finisca</b><span class="muted">La barra di ogni prodotto si riempie e ti avvisa in tempo.</span></div><div><b>Spese di casa</b><span class="muted">Acquisti e bollette; le spese del mese in una sola schermata.</span></div><div><b>Lettura scontrini</b><span class="muted">Il totale viene letto sul dispositivo dalla foto; la foto non viene salvata.</span></div></div>
+    <div class="card" id="support-it">
+      <h2>Assistenza</h2>
+      <p>Un problema, una domanda o un&#x27;idea? Scrivici: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Di solito rispondiamo entro due giorni lavorativi.</p>
+      <h3>Domande frequenti</h3>
+      <p><b>Dove sono i miei dati?</b> Solo sul tuo iPhone e, se iCloud è attivo, nel tuo account iCloud. Nessuna registrazione.</p><p><b>Come aggiungo la mia famiglia?</b> Famiglia › Invita la famiglia. Invia il link con qualsiasi app; l&#x27;altra persona deve aver effettuato l&#x27;accesso a iCloud sul suo iPhone.</p><p><b>Come attivo Pro su un nuovo iPhone?</b> Famiglia › Ripristina acquisti. Il Pro di una persona vale per tutta la casa.</p><p><b>Come annullo l&#x27;abbonamento?</b> Sul tuo iPhone: Impostazioni › [il tuo nome] › Abbonamenti › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="pt-BR" data-l="pt-BR">
+    <div class="feat"><div><b>Lista compartilhada</b><span class="muted">Uma lista para a casa toda; quando alguém adiciona algo, todos veem.</span></div><div><b>Antes de acabar</b><span class="muted">A barra de cada item vai enchendo e avisa você a tempo.</span></div><div><b>Gastos da casa</b><span class="muted">O que você comprou e suas contas; os gastos do mês numa tela.</span></div><div><b>Leitura de notas</b><span class="muted">O total é lido no aparelho a partir da foto; a foto não é salva.</span></div></div>
+    <div class="card" id="support-pt-BR">
+      <h2>Suporte</h2>
+      <p>Um problema, uma dúvida ou uma ideia? Escreva para nós: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Costumamos responder em até dois dias úteis.</p>
+      <h3>Perguntas frequentes</h3>
+      <p><b>Onde ficam meus dados?</b> Só no seu iPhone e, se o iCloud estiver ativado, na sua própria conta do iCloud. Sem cadastro.</p><p><b>Como adiciono minha família?</b> Família › Convidar a família. Envie o link por qualquer app; a outra pessoa precisa estar conectada ao iCloud no iPhone.</p><p><b>Como ativo o Pro num iPhone novo?</b> Família › Restaurar compras. O Pro de uma pessoa vale para a casa toda.</p><p><b>Como cancelo a assinatura?</b> No iPhone: Ajustes › [seu nome] › Assinaturas › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="ar" data-l="ar" dir="rtl">
+    <div class="feat"><div><b>قائمة مشتركة</b><span class="muted">قائمة واحدة لكل أهل البيت؛ عندما يضيف أحدهم شيئًا يراه الجميع.</span></div><div><b>قبل أن ينفد</b><span class="muted">يمتلئ شريط كل منتج ويذكّرك في الوقت المناسب.</span></div><div><b>مصاريف البيت</b><span class="muted">ما اشتريته وفواتيرك؛ مصاريف الشهر في شاشة واحدة.</span></div><div><b>قراءة الإيصالات</b><span class="muted">يُقرأ المبلغ من صورة الإيصال على جهازك؛ ولا تُحفظ الصورة.</span></div></div>
+    <div class="card" id="support-ar">
+      <h2>الدعم</h2>
+      <p>مشكلة أو سؤال أو فكرة؟ راسلنا: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. نردّ عادةً خلال يومَي عمل.</p>
+      <h3>الأسئلة الشائعة</h3>
+      <p><b>أين بياناتي؟</b> على جهاز iPhone فقط، وفي حساب iCloud الخاص بك إذا كان مفعّلًا. لا حاجة إلى تسجيل.</p><p><b>كيف أضيف أهل البيت؟</b> العائلة › ادعُ أهل البيت. أرسل الرابط بأي تطبيق؛ ويجب أن يكون الشخص الآخر مسجّلًا الدخول إلى iCloud على جهازه.</p><p><b>كيف أفعّل Pro على هاتف جديد؟</b> العائلة › استعادة المشتريات. اشتراك Pro لشخص واحد يكفي البيت كله.</p><p><b>كيف ألغي الاشتراك؟</b> على iPhone: الإعدادات › [اسمك] › الاشتراكات › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="ja" data-l="ja">
+    <div class="feat"><div><b>共有リスト</b><span class="muted">家族みんなで同じリスト。誰かが追加すると全員に表示されます。</span></div><div><b>なくなる前に</b><span class="muted">品目ごとのバーが満ちていき、ちょうどよいタイミングで知らせます。</span></div><div><b>家の支出</b><span class="muted">買ったものと請求書。今月の家の支出をひとつの画面で。</span></div><div><b>レシート読み取り</b><span class="muted">写真から合計を端末内で読み取り。写真は保存されません。</span></div></div>
+    <div class="card" id="support-ja">
+      <h2>サポート</h2>
+      <p>不具合、ご質問、ご提案はこちらへ： <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. 通常 2 営業日以内にお返事します。</p>
+      <h3>よくある質問</h3>
+      <p><b>データはどこにありますか？</b> お使いの iPhone と、iCloud がオンならあなた自身の iCloud アカウントだけです。登録は不要です。</p><p><b>家族を追加するには？</b> 家族 › 家族を招待。リンクを好きなアプリで送ってください。相手の iPhone で iCloud にサインインしている必要があります。</p><p><b>新しい iPhone で Pro を使うには？</b> 家族 › 購入を復元。家族の誰か一人の Pro で家全体が使えます。</p><p><b>サブスクリプションを解約するには？</b> iPhone の 設定 › [ユーザ名] › サブスクリプション › Ev Defterim。</p>
+    </div>
+  </section>
+  <section lang="ko" data-l="ko">
+    <div class="feat"><div><b>공유 목록</b><span class="muted">가족 모두 같은 목록. 누군가 추가하면 모두에게 보입니다.</span></div><div><b>떨어지기 전에</b><span class="muted">물건마다 막대가 차오르며 제때 알려 줍니다.</span></div><div><b>생활비</b><span class="muted">산 물건과 공과금, 이번 달 생활비를 한 화면에.</span></div><div><b>영수증 읽기</b><span class="muted">사진에서 합계를 기기에서 읽습니다. 사진은 저장되지 않습니다.</span></div></div>
+    <div class="card" id="support-ko">
+      <h2>지원</h2>
+      <p>문제, 질문, 아이디어가 있나요? 연락 주세요: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. 보통 영업일 기준 2일 이내에 답변드립니다.</p>
+      <h3>자주 묻는 질문</h3>
+      <p><b>데이터는 어디에 있나요?</b> iPhone과, iCloud가 켜져 있다면 본인의 iCloud 계정에만 있습니다. 가입이 필요 없습니다.</p><p><b>가족은 어떻게 추가하나요?</b> 가족 › 가족 초대하기. 원하는 앱으로 링크를 보내세요. 상대방 iPhone이 iCloud에 로그인되어 있어야 합니다.</p><p><b>새 iPhone에서 Pro를 쓰려면?</b> 가족 › 구매 복원. 한 사람의 Pro로 집 전체가 사용할 수 있습니다.</p><p><b>구독은 어떻게 취소하나요?</b> iPhone에서 설정 › [사용자 이름] › 구독 › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="zh-Hans" data-l="zh-Hans">
+    <div class="feat"><div><b>共享清单</b><span class="muted">全家用同一份清单；有人添加，大家都能看到。</span></div><div><b>用完之前</b><span class="muted">每件物品的进度条逐渐变满，及时提醒你。</span></div><div><b>家庭开支</b><span class="muted">买了什么、有哪些账单；本月家庭开支一屏看清。</span></div><div><b>小票识别</b><span class="muted">在设备上从照片识别总额；照片不会保存。</span></div></div>
+    <div class="card" id="support-zh-Hans">
+      <h2>支持</h2>
+      <p>遇到问题、有疑问或建议？写信给我们： <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. 我们通常会在两个工作日内回复。</p>
+      <h3>常见问题</h3>
+      <p><b>我的数据在哪里？</b> 只在你的 iPhone 上，以及（开启 iCloud 时）你自己的 iCloud 账户中。无需注册。</p><p><b>如何添加家人？</b> 家人 › 邀请家人。用任意应用发送链接；对方的 iPhone 需要登录 iCloud。</p><p><b>如何在新 iPhone 上开启 Pro？</b> 家人 › 恢复购买。家里一个人的 Pro 全家都能用。</p><p><b>如何取消订阅？</b> 在 iPhone 上：设置 › [你的姓名] › 订阅 › Ev Defterim。</p>
+    </div>
+  </section>
+  <section lang="id" data-l="id">
+    <div class="feat"><div><b>Daftar bersama</b><span class="muted">Satu daftar untuk seisi rumah; saat seseorang menambah barang, semua melihatnya.</span></div><div><b>Sebelum habis</b><span class="muted">Bilah setiap barang terisi dan mengingatkanmu tepat waktu.</span></div><div><b>Pengeluaran rumah</b><span class="muted">Belanjaan dan tagihan; pengeluaran bulan ini dalam satu layar.</span></div><div><b>Pemindaian struk</b><span class="muted">Total dibaca dari foto di perangkat; foto tidak disimpan.</span></div></div>
+    <div class="card" id="support-id">
+      <h2>Dukungan</h2>
+      <p>Ada masalah, pertanyaan, atau ide? Tulis ke kami: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Biasanya kami membalas dalam dua hari kerja.</p>
+      <h3>Pertanyaan umum</h3>
+      <p><b>Di mana dataku?</b> Hanya di iPhone-mu dan, jika iCloud aktif, di akun iCloud milikmu sendiri. Tanpa pendaftaran.</p><p><b>Bagaimana menambahkan anggota rumah?</b> Keluarga › Undang anggota rumah. Kirim tautannya lewat aplikasi apa saja; orang tersebut harus masuk ke iCloud di iPhone-nya.</p><p><b>Bagaimana membuka Pro di iPhone baru?</b> Keluarga › Pulihkan pembelian. Pro milik satu orang berlaku untuk seluruh rumah.</p><p><b>Bagaimana membatalkan langganan?</b> Di iPhone: Pengaturan › [namamu] › Langganan › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="ru" data-l="ru">
+    <div class="feat"><div><b>Общий список</b><span class="muted">Один список на весь дом; когда кто-то добавляет товар, его видят все.</span></div><div><b>Узнай заранее</b><span class="muted">Полоска каждого товара напоминает вовремя добавить его в список.</span></div><div><b>Расходы дома</b><span class="muted">Покупки и счета; расходы дома за месяц на одном экране.</span></div><div><b>Чтение чеков</b><span class="muted">Сумма считывается с фото чека на устройстве; фото не сохраняется.</span></div></div>
+    <div class="card" id="support-ru">
+      <h2>Поддержка</h2>
+      <p>Проблема, вопрос или идея? Напиши нам: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Обычно отвечаем в течение двух рабочих дней.</p>
+      <h3>Частые вопросы</h3>
+      <p><b>Где мои данные?</b> Только на твоём iPhone и, если включён iCloud, в твоём iCloud. Регистрация не нужна.</p><p><b>Как добавить домашних?</b> Семья › Пригласить домашних. Отправь ссылку любым приложением; у второго человека на iPhone должен быть выполнен вход в iCloud.</p><p><b>Как открыть Pro на новом телефоне?</b> Семья › Настройки › Восстановить покупки. Pro одного человека действует на весь дом.</p><p><b>Как отменить подписку?</b> На iPhone: Настройки › [твоё имя] › Подписки › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="uk" data-l="uk">
+    <div class="feat"><div><b>Спільний список</b><span class="muted">Один список на весь дім; коли хтось додає товар, його бачать усі.</span></div><div><b>Дізнайся заздалегідь</b><span class="muted">Смужка кожного товару нагадує вчасно додати його до списку.</span></div><div><b>Витрати дому</b><span class="muted">Покупки й рахунки; витрати дому за місяць на одному екрані.</span></div><div><b>Зчитування чеків</b><span class="muted">Сума зчитується з фото чека на пристрої; фото не зберігається.</span></div></div>
+    <div class="card" id="support-uk">
+      <h2>Підтримка</h2>
+      <p>Проблема, питання чи ідея? Напиши нам: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Зазвичай відповідаємо протягом двох робочих днів.</p>
+      <h3>Часті питання</h3>
+      <p><b>Де мої дані?</b> Лише на твоєму iPhone і, якщо ввімкнено iCloud, у твоєму iCloud. Реєстрація не потрібна.</p><p><b>Як додати домашніх?</b> Родина › Запросити домашніх. Надішли посилання будь-яким застосунком; на iPhone іншої людини має бути виконано вхід в iCloud.</p><p><b>Як відкрити Pro на новому телефоні?</b> Родина › Налаштування › Відновити покупки. Pro однієї людини діє на весь дім.</p><p><b>Як скасувати підписку?</b> На iPhone: Параметри › [твоє ім’я] › Підписки › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="pl" data-l="pl">
+    <div class="feat"><div><b>Wspólna lista</b><span class="muted">Jedna lista dla całego domu; gdy ktoś coś doda, wszyscy to widzą.</span></div><div><b>Wiedz zawczasu</b><span class="muted">Pasek każdego produktu przypomina, by na czas dodać go do listy.</span></div><div><b>Wydatki domu</b><span class="muted">Zakupy i rachunki; wydatki domu w miesiącu na jednym ekranie.</span></div><div><b>Odczyt paragonów</b><span class="muted">Kwota jest odczytywana ze zdjęcia paragonu na urządzeniu; zdjęcie nie jest zapisywane.</span></div></div>
+    <div class="card" id="support-pl">
+      <h2>Pomoc</h2>
+      <p>Problem, pytanie lub pomysł? Napisz do nas: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Zwykle odpowiadamy w ciągu dwóch dni roboczych.</p>
+      <h3>Częste pytania</h3>
+      <p><b>Gdzie są moje dane?</b> Tylko na Twoim iPhonie i, jeśli iCloud jest włączony, na Twoim koncie iCloud. Rejestracja nie jest potrzebna.</p><p><b>Jak dodać domowników?</b> Rodzina › Zaproś domowników. Wyślij link dowolną aplikacją; druga osoba musi być zalogowana do iCloud na iPhonie.</p><p><b>Jak odblokować Pro na nowym telefonie?</b> Rodzina › Ustawienia › Przywróć zakupy. Pro jednej osoby obejmuje cały dom.</p><p><b>Jak anulować subskrypcję?</b> Na iPhonie: Ustawienia › [Twoje imię] › Subskrypcje › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="nl" data-l="nl">
+    <div class="feat"><div><b>Gedeelde lijst</b><span class="muted">Eén lijst voor het hele huis; zet iemand iets op de lijst, dan ziet iedereen het.</span></div><div><b>Weet het voordat het op is</b><span class="muted">De balk van elk product herinnert je eraan het op tijd op de lijst te zetten.</span></div><div><b>Huisuitgaven</b><span class="muted">Wat je kocht en je rekeningen; de huisuitgaven van de maand op één scherm.</span></div><div><b>Bon scannen</b><span class="muted">Het totaal wordt op je toestel uit een bonfoto gelezen; de foto wordt niet bewaard.</span></div></div>
+    <div class="card" id="support-nl">
+      <h2>Support</h2>
+      <p>Een probleem, vraag of idee? Schrijf ons: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. We antwoorden meestal binnen twee werkdagen.</p>
+      <h3>Veelgestelde vragen</h3>
+      <p><b>Waar staan mijn gegevens?</b> Alleen op je iPhone en, als iCloud aanstaat, in je eigen iCloud-account. Geen registratie nodig.</p><p><b>Hoe voeg ik huisgenoten toe?</b> Gezin › Huisgenoten uitnodigen. Stuur de link met een willekeurige app; de ander moet op zijn iPhone bij iCloud zijn ingelogd.</p><p><b>Hoe zet ik Pro aan op een nieuwe telefoon?</b> Gezin › Instellingen › Aankopen herstellen. De Pro van één persoon geldt voor het hele huis.</p><p><b>Hoe zeg ik mijn abonnement op?</b> Op je iPhone: Instellingen › [je naam] › Abonnementen › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="sv" data-l="sv">
+    <div class="feat"><div><b>Delad lista</b><span class="muted">En lista för hela hemmet; när någon lägger till en vara ser alla det.</span></div><div><b>Vet innan det tar slut</b><span class="muted">Varje varas stapel påminner dig om att lägga den på listan i tid.</span></div><div><b>Hemmets utgifter</b><span class="muted">Det du köpt och dina räkningar; månadens utgifter på en skärm.</span></div><div><b>Kvittoläsning</b><span class="muted">Summan läses från ett kvittofoto på enheten; fotot sparas inte.</span></div></div>
+    <div class="card" id="support-sv">
+      <h2>Support</h2>
+      <p>Ett problem, en fråga eller en idé? Skriv till oss: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Vi svarar oftast inom två arbetsdagar.</p>
+      <h3>Vanliga frågor</h3>
+      <p><b>Var finns mina data?</b> Bara på din iPhone och, om iCloud är på, i ditt eget iCloud-konto. Ingen registrering behövs.</p><p><b>Hur lägger jag till hushållet?</b> Familj › Bjud in hushållet. Skicka länken med valfri app; den andra personen måste vara inloggad på iCloud på sin iPhone.</p><p><b>Hur låser jag upp Pro på en ny telefon?</b> Familj › Inställningar › Återställ köp. En persons Pro gäller hela hemmet.</p><p><b>Hur avslutar jag prenumerationen?</b> På iPhonen: Inställningar › [ditt namn] › Prenumerationer › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="zh-Hant" data-l="zh-Hant">
+    <div class="feat"><div><b>共享清單</b><span class="muted">全家共用一份清單；有人加入商品，大家都看得到。</span></div><div><b>用完之前提醒</b><span class="muted">每樣東西的進度條會提醒你及時加入清單。</span></div><div><b>家庭開銷</b><span class="muted">買了什麼和帳單；本月家庭開銷一個畫面看完。</span></div><div><b>收據掃描</b><span class="muted">在裝置上從收據照片讀取總額；照片不會保存。</span></div></div>
+    <div class="card" id="support-zh-Hant">
+      <h2>支援</h2>
+      <p>遇到問題、有疑問或想法？寫信給我們： <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. 我們通常會在兩個工作天內回覆。</p>
+      <h3>常見問題</h3>
+      <p><b>我的資料在哪裡？</b> 只在你的 iPhone 上，若開啟 iCloud，也在你自己的 iCloud 帳號中。不需要註冊。</p><p><b>如何加入家人？</b> 家人 › 邀請家人。用任何 App 傳送連結；對方的 iPhone 必須已登入 iCloud。</p><p><b>換新手機後如何開啟 Pro？</b> 家人 › 設定 › 回復購買項目。一人的 Pro 全家都能用。</p><p><b>如何取消訂閱？</b> 在 iPhone 上：設定 › ［你的名字］› 訂閱項目 › Ev Defterim。</p>
+    </div>
+  </section>
+  <section lang="vi" data-l="vi">
+    <div class="feat"><div><b>Danh sách chung</b><span class="muted">Một danh sách cho cả nhà; ai thêm món là mọi người đều thấy.</span></div><div><b>Biết trước khi hết</b><span class="muted">Thanh của mỗi món nhắc bạn thêm vào danh sách kịp lúc.</span></div><div><b>Chi tiêu gia đình</b><span class="muted">Những gì đã mua và hóa đơn; chi tiêu của tháng trên một màn hình.</span></div><div><b>Quét hóa đơn</b><span class="muted">Tổng tiền được đọc từ ảnh hóa đơn ngay trên máy; ảnh không được lưu.</span></div></div>
+    <div class="card" id="support-vi">
+      <h2>Hỗ trợ</h2>
+      <p>Gặp sự cố, có câu hỏi hay ý tưởng? Hãy viết cho chúng tôi: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. Chúng tôi thường trả lời trong vòng hai ngày làm việc.</p>
+      <h3>Câu hỏi thường gặp</h3>
+      <p><b>Dữ liệu của tôi ở đâu?</b> Chỉ trên iPhone của bạn và, nếu bật iCloud, trong tài khoản iCloud của bạn. Không cần đăng ký.</p><p><b>Làm sao thêm người nhà?</b> Gia đình › Mời người nhà. Gửi liên kết bằng ứng dụng bất kỳ; người kia cần đăng nhập iCloud trên iPhone.</p><p><b>Làm sao mở Pro trên điện thoại mới?</b> Gia đình › Cài đặt › Khôi phục giao dịch mua. Pro của một người dùng được cho cả nhà.</p><p><b>Làm sao hủy gói đăng ký?</b> Trên iPhone: Cài đặt › [tên bạn] › Đăng ký › Ev Defterim.</p>
+    </div>
+  </section>
+  <section lang="th" data-l="th">
+    <div class="feat"><div><b>รายการร่วม</b><span class="muted">รายการเดียวสำหรับทั้งบ้าน ใครเพิ่มของ ทุกคนก็เห็น</span></div><div><b>รู้ก่อนของหมด</b><span class="muted">แถบของแต่ละสินค้าเตือนให้เพิ่มในรายการทันเวลา</span></div><div><b>ค่าใช้จ่ายบ้าน</b><span class="muted">ของที่ซื้อและบิล ค่าใช้จ่ายของเดือนในหน้าจอเดียว</span></div><div><b>สแกนใบเสร็จ</b><span class="muted">อ่านยอดรวมจากรูปใบเสร็จบนเครื่อง รูปไม่ถูกเก็บ</span></div></div>
+    <div class="card" id="support-th">
+      <h2>ช่วยเหลือ</h2>
+      <p>มีปัญหา คำถาม หรือไอเดีย? เขียนถึงเรา: <a href="mailto:ozgurcocuk9@gmail.com?subject=Ev%20Defterim">ozgurcocuk9@gmail.com</a>. ปกติเราตอบภายในสองวันทำการ</p>
+      <h3>คำถามที่พบบ่อย</h3>
+      <p><b>ข้อมูลของฉันอยู่ที่ไหน?</b> อยู่บน iPhone ของคุณ และถ้าเปิด iCloud ก็อยู่ในบัญชี iCloud ของคุณเอง ไม่ต้องสมัคร</p><p><b>เพิ่มคนในบ้านอย่างไร?</b> ครอบครัว › เชิญคนในบ้าน ส่งลิงก์ด้วยแอปใดก็ได้ อีกฝ่ายต้องลงชื่อเข้า iCloud บน iPhone</p><p><b>เปิด Pro บนโทรศัพท์เครื่องใหม่อย่างไร?</b> ครอบครัว › การตั้งค่า › กู้คืนการซื้อ Pro ของคนเดียวใช้ได้ทั้งบ้าน</p><p><b>ยกเลิกการสมัครรับอย่างไร?</b> บน iPhone: การตั้งค่า › [ชื่อของคุณ] › การสมัครรับ › Ev Defterim</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Özgür Yılmaz (LyFalco) · <a href="privacy.html">Privacy</a> · <a href="index.html#support">Support</a></div>
+</footer>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
- "surum": "2026.12.02.1515",
+ "surum": "2026.12.02.1520",
  "min_uygulama": "0.1",
  "dosyalar": [
   {
@@ -21,10 +21,6 @@
   {
    "ad": "sahneler.json",
    "sha256": "5ffcafe27561783b399c934188eeb90e3a5515fb49f5b034b484f900c02529ea"
-  },
-  {
-   "ad": "sik-konular.json",
-   "sha256": "d6fee0d18fe85bc1dbcd25f119371e200667226a201745849f35f44263632416"
   },
   {
    "ad": "sinav-kurallari.json",
@@ -85,10 +81,6 @@
   {
    "ad": "taslak-014.json",
    "sha256": "b5b5ea456fbec54da3dd7e60c1de1b7ae2bd1818534c510a9e3cf1c82fd24a5e"
-  },
-  {
-   "ad": "uniteler.json",
-   "sha256": "72ae1d3ce3f7a55a1c385deeb3a0132f8f4facc0ac0e48d86445b1f824439cb5"
   }
  ]
 }

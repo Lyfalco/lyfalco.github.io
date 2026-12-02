@@ -1,14 +1,14 @@
 {
- "surum": "2026.11.14.1503",
+ "surum": "2026.12.02.1515",
  "min_uygulama": "0.1",
  "dosyalar": [
   {
    "ad": "dersler.json",
-   "sha256": "4f2cac95616f2ea69161ab96ceafa14b8d4ff63723d809fa1b1eb73ce56705ce"
+   "sha256": "233dd721047747affbc6d8464d71c241702362b0e270dc3d1b034d1a1f01a174"
   },
   {
    "ad": "ipuclari.json",
-   "sha256": "8b818508b109c0ad48517c110b570bd5ffacf8235154ceebdcd517d5f7695b79"
+   "sha256": "29edd93f01c95a1a2c953251bb7e339387ebfcad47e088e61abcef08856b006d"
   },
   {
    "ad": "isaretler.json",
@@ -44,7 +44,7 @@
   },
   {
    "ad": "taslak-004.json",
-   "sha256": "2869159f55c69f9225dce1a9e6ac3542cfb6bf990875a5e93e537ddd04f0cf05"
+   "sha256": "3ec83f8c84573e8166ae15729692906bfa0a9902b748feb2d3704a0db83982f6"
   },
   {
    "ad": "taslak-005.json",
@@ -76,11 +76,15 @@
   },
   {
    "ad": "taslak-012.json",
-   "sha256": "a0d8ee416cfbab83ba8b3e1cb81f407762f043327e3f2cf3f22b8fb07b542b76"
+   "sha256": "2295a465c72e3590d1864905d14b1923146bdde604c688d751a71519e7b5f048"
   },
   {
    "ad": "taslak-013.json",
    "sha256": "622999a866a1c16043ccb42e7baba2760cf3160eb1f14cfaf5a45373ed9781ea"
+  },
+  {
+   "ad": "taslak-014.json",
+   "sha256": "b5b5ea456fbec54da3dd7e60c1de1b7ae2bd1818534c510a9e3cf1c82fd24a5e"
   },
   {
    "ad": "uniteler.json",

@@ -1,0 +1,121 @@
+// Components.swift / ClassicTable.swift parçalarının web karşılığı (HTML dizgisi üretir).
+import { img, icon, esc, hsb, Sound } from './base.js';
+import { flatImageName, faceTitle } from '../engine/core.js';
+
+export const tileImg = (name, w, extra = '') => `<img class="tile" src="${img(name)}" style="width:${w}px" draggable="false" alt="" ${extra}>`;
+
+export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 30, size = 40 }) {
+  const elapsed = (Date.now() - turnStart) / 1000;
+  const ring = active ? `<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21.5" pathLength="100"
+      style="animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s"/></svg>` : '';
+  return `<div class="avatar" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
+    <span style="font-size:${size * 0.42}px">${esc(initials)}</span>${ring}
+    <b class="lvl">${level}</b></div>`;
+}
+
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), attrs = '' }) {
+  return `<div class="pcard glass ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
+    ${avatar({ initials, hue, level, active, turnStart })}
+    <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
+    ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div></div>`;
+}
+
+export function discardSlot({ tile, count, active = false, attrs = '' }) {
+  const inner = tile ? `<div class="dtile">${count > 1 ? `<img class="tile under" src="${img(flatImageName(tile))}" draggable="false" alt="">` : ''}
+      <img class="tile top" src="${img(flatImageName(tile))}" draggable="false" alt=""></div>` : '';
+  return `<div class="dslot ${active ? 'active' : ''}" ${attrs}>${inner}${count > 1 ? `<b class="dcount">${count}</b>` : ''}</div>`;
+}
+
+/** Katlı deste (kutu yok; çekme sırası sendeyse altta nefes alan altın parıltı). */
+export function deckStack({ count, width = 40, active = false, badge = false }) {
+  const layers = count === 0 ? 0 : Math.min(5, Math.max(2, Math.floor(count / 10) + 1));
+  const step = Math.max(2.2, width * 0.09);
+  const r = width * 0.16;
+  let s = '';
+  if (count === 0) s += `<div class="deck-empty" style="width:${width}px;height:${width * 1.34}px;border-radius:${r}px"></div>`;
+  for (let i = 0; i < layers; i++) {
+    const top = i === layers - 1;
+    s += `<div class="deck-layer" style="width:${width}px;border-radius:${r}px;transform:translate(${i * step * 0.12}px,${-i * step}px);
+      filter:brightness(${top ? 1 : 1 - 0.06 * (layers - 1 - i)}) drop-shadow(0 ${i === 0 ? 3 : 0.6}px ${i === 0 ? 4 : 0.6}px rgba(0,0,0,${i === 0 ? 0.55 : 0.12}));z-index:${i}">
+      <img src="${img('duz_arka')}" draggable="false" alt="">
+      <i style="border-radius:${r}px;border-color:rgba(107,87,56,${top ? 0.35 : 0.55})"></i>
+      ${top ? `<u style="inset:${width * 0.16}px;border-radius:${r * 0.7}px"></u>` : ''}</div>`;
+  }
+  const pad = Math.max(0, layers - 1) * step;
+  return `<div class="deck ${active ? 'active' : ''}" style="width:${width}px;padding-top:${pad}px;--w:${width}px">
+    ${active ? `<div class="deck-glow" style="width:${width * 1.5}px;height:${width * 0.5}px;filter:blur(${width * 0.35}px);bottom:${-width * 0.37}px"></div>` : ''}
+    <div class="deck-stack" style="height:${width * 1.34}px">${s}</div>
+    ${badge && count > 0 ? `<b class="deck-badge">${count}</b>` : ''}</div>`;
+}
+
+export function okeyTile(face, width = 40) {
+  return `<div class="okeytile" style="width:${width * 1.8}px;height:${width * 1.8}px">
+    <div class="okeyhalo" style="width:${width * 1.8}px;height:${width * 1.8}px"></div>
+    ${tileImg(`duz_${['kirmizi', 'sari', 'mavi', 'siyah'][face.color]}-${face.number}`, width, 'style="filter:drop-shadow(0 0 6px rgba(247,204,117,.8))"')}</div>`;
+}
+
+export function gameButton({ title, ic, primary = false, enabled = true, badge = null, act, extra = '' }) {
+  return `<button class="gbtn ${primary ? 'primary' : ''}" ${enabled ? '' : 'disabled'} data-act="${act}" ${extra}>
+    <span class="gic">${icon(ic, 12)}</span><span class="gtitle">${esc(title)}</span>
+    ${badge != null ? `<b class="gbadge">${esc(badge)}</b>` : ''}</button>`;
+}
+
+export function sortControl() {
+  return `<div class="sortc"><div class="sortlbl">DİZ</div><div class="sortseg glassline">
+    <button data-act="sortSeries">${icon('arrow.right.to.line', 10)}<span>Seri</span></button><i></i>
+    <button data-act="sortPairs">${icon('square.on.square', 10)}<span>Çift</span></button></div></div>`;
+}
+
+export const roundIcon = (name, act) => `<button class="roundicon glass" data-act="${act}">${icon(name, 13)}</button>`;
+
+export function soundToggles() {
+  return `<div class="toggles">
+    <button class="rtoggle" data-act="music" aria-label="${Sound.musicOn ? 'Müziği kapat' : 'Müziği aç'}">${icon(Sound.musicOn ? 'music.note' : 'music.note.slash', 15)}</button>
+    <button class="rtoggle" data-act="effects" aria-label="${Sound.effectsOn ? 'Sesi kapat' : 'Sesi aç'}">${icon(Sound.effectsOn ? 'speaker.wave.2.fill' : 'speaker.slash.fill', 15)}</button></div>`;
+}
+
+export function statusPill(text, mine) {
+  return `<div class="spill ${mine ? 'mine' : ''}">${icon(mine ? 'hand.tap.fill' : 'hourglass', 12)}<span>${esc(text)}</span></div>`;
+}
+
+export function toast(text, warning = false) {
+  return `<div class="toast glass strong">${icon(warning ? 'exclamationmark.triangle.fill' : 'info.circle.fill', 14, `style="color:${warning ? 'orange' : 'var(--gold)'}"`)}<span>${esc(text)}</span></div>`;
+}
+
+export function consoleColumn(title, content, footer, gold = false) {
+  return `<div class="ccol"><div class="ctitle ${gold ? 'gold' : ''}">${title}</div><div class="ccontent">${content}</div><div class="cfoot">${footer}</div></div>`;
+}
+export const consoleDivider = (h = 88) => `<div class="cdiv" style="height:${h}px"></div>`;
+
+export function confirmCard(a) {
+  return `<div class="overlay confirm"><div class="dim" data-act="askCancel"></div>
+    <div class="ccard glass strong">${tileImg(flatImageName(a.tile), 48, 'style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))"')}
+      <div class="cbody"><div class="ctitle2">${icon(a.icon, 16, `style="color:${a.danger !== false ? 'rgb(255,115,102)' : 'var(--gold)'}"`)}<span>${esc(a.title)}</span></div>
+      <div class="cmsg">${esc(a.message)}</div>
+      ${a.meld ? `<div class="cmeld">${a.meld.map((t) => `<img class="${t.id === a.tile.id ? 'new' : ''}" src="${img(flatImageName(t))}" draggable="false" alt="">`).join('')}</div>` : ''}
+      <div class="cbtns">${gameButton({ title: 'Vazgeç', ic: 'xmark', act: 'askCancel' })}${gameButton({ title: a.confirm, ic: 'arrow.up.forward', primary: true, act: 'askConfirm' })}</div></div></div></div>`;
+}
+
+export function resultSheet({ title, subtitle, rows, columns, button }) {
+  return `<div class="overlay result"><div class="dim"></div><div class="rsheet glass strong">
+    <div class="rtitle">${esc(title)}</div>${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
+    <div class="rgrid"><span></span><span class="rh">${esc(columns[0])}</span><span class="rh">${esc(columns[1])}</span>
+    ${rows.map((r) => `<span class="rn">${esc(r[0])}</span><span>${esc(r[1])}</span><span class="rg">${esc(r[2])}</span>`).join('')}</div>
+    <div class="rbtn">${gameButton({ title: button, ic: 'arrow.right', primary: true, act: 'resultNext' })}</div></div></div>`;
+}
+
+export function infoChip(content, lit = false, attrs = '') {
+  return `<div class="ichip ${lit ? 'lit' : ''}" ${attrs}>${content}</div>`;
+}
+
+/** Türkçe ilgi eki: "Selin'in", "Ayşe'nin"; "Sen" → "senin". */
+export function genitive(name) {
+  if (name === 'Sen') return 'senin';
+  const V = 'aeıioöuüAEIİOÖUÜ';
+  const vs = [...name].filter((c) => V.includes(c));
+  const last = (vs.length ? vs[vs.length - 1] : 'e').toLocaleLowerCase('tr');
+  const v = 'aı'.includes(last) ? 'ı' : ('ei'.includes(last) ? 'i' : ('ou'.includes(last) ? 'u' : 'ü'));
+  return `${name}'${V.includes(name[name.length - 1]) ? 'n' : ''}${v}n`;
+}
+
+export { faceTitle };

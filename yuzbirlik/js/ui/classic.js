@@ -1,0 +1,203 @@
+// ClassicTable.swift'in web karşılığı.
+import { ClassicGame } from '../engine/classic.js';
+import { applyClassic } from '../engine/moves.js';
+import { playClassic } from '../engine/bots.js';
+import { Melds, faceTitle, flatImageName } from '../engine/core.js';
+import { SEATS, Sound, RACK } from './base.js';
+import { TableBase } from './table-base.js';
+import { playerCard, discardSlot, deckStack, okeyTile, consoleColumn, consoleDivider, tileImg, gameButton, sortControl,
+  statusPill, roundIcon, soundToggles, resultSheet } from './components.js';
+
+const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32));
+
+export class ClassicTable extends TableBase {
+  get kind() { return 'classic'; }
+  constructor(host, onExit, online = null) {
+    super(host, onExit);
+    this.initOnline(online);
+    this.timeoutSec = 35;
+    this.game = this.newGame();
+    this.botDelay = 850; this.toastY = 0.62;
+    this.autoArrange(false);
+    this.lastHand = new Set(this.hand.map((t) => t.id));
+    this.render();
+    this.scheduleBots();
+  }
+
+  get hand() { return this.game?.hands[0] ?? []; }
+  get myTurn() { const g = this.game; return g.current === 0 && (g.phase === 'draw' || g.phase === 'discard'); }
+  newGame() { return new ClassicGame(this.online ? this.online.seed : randSeed(), this.online?.mySeat ?? 0); }
+  applyMove(g, m, p) { return applyClassic(g, m, p); }
+  isOver() { return this.game.phase === 'gameOver'; }
+  botPhase(ph) { return ph === 'draw' || ph === 'discard'; }
+  botPlay(g, p) {
+    playClassic(g, p, (m) => {
+      const ok = applyClassic(g, m, p);
+      if (ok) { Sound.tile(true); this.send(p, m); }
+      if (ok && m.t === 'show') this.say(`${this.seat(p).name} göstergeyi gösterdi`);
+      return ok;
+    });
+  }
+
+  perform(m) {
+    const ok = applyClassic(this.game, m, 0);
+    if (!ok) return false;
+    this.send(0, m);
+    if (this.isOver()) this.online?.finish();
+    if (m.t !== 'next') Sound.tile(false);
+    if (m.t === 'next') { this.layout.slots.fill(null); this.autoArrange(false); this.lastHand = new Set(this.hand.map((t) => t.id)); }
+    if (m.t === 'discard') this.turnStart = Date.now();
+    this.syncHand();
+    this.render();
+    this.scheduleBots();
+    return true;
+  }
+
+  pullEnabled() { return this.myTurn && this.game.phase === 'draw'; }
+  pullImage(kind) {
+    if (kind === 'deck') return this.game.deckCount > 0 ? 'tas_arka' : null;
+    const t = this.game.topDiscard(3);
+    return t ? `tas_${t.color === null ? 'sahte' : ['kirmizi', 'sari', 'mavi', 'siyah'][t.color] + '-' + t.number}` : null;
+  }
+
+  drawDeck() { if (this.myTurn && this.game.phase === 'draw') this.perform({ t: 'draw' }); }
+  takeDiscard() { if (this.myTurn && this.game.phase === 'draw') this.perform({ t: 'take' }); }
+
+  discard(tile = null, confirmed = false) {
+    const g = this.game;
+    const t = tile ?? this.selectedTile;
+    if (!(this.myTurn && g.phase === 'discard' && t)) {
+      if (g.phase === 'draw' && this.myTurn) this.say('Önce desteden ya da soldan taş çek');
+      this.render();
+      return;
+    }
+    if (!confirmed) {
+      if (g.ctx.isWild(t)) {
+        this.ask = { title: 'Okeyi atıyorsun', message: 'Okey her taşın yerine geçer; atarsan sağındaki oyuncunun işine yarayabilir.',
+          confirm: 'Yine de at', icon: 'exclamationmark.triangle.fill', tile: t };
+        this.render(); return;
+      }
+      if (this.flipped.has(t.id)) {
+        this.ask = { title: 'Ters çevirdiğin taş', message: 'Bu taşı ters çevirip ayırmıştın. Atılsın mı?', confirm: 'At',
+          icon: 'rectangle.portrait.rotate', tile: t, danger: false };
+        this.render(); return;
+      }
+    }
+    this.selected = null;
+    this.perform({ t: 'discard', id: t.id });
+  }
+
+  get canFinish() { return this.myTurn && this.game.phase === 'discard' && this.game.finishingTiles(0).length > 0; }
+
+  finish() {
+    const opts = this.game.finishingTiles(0);
+    const t = opts.find((x) => x.id === this.selected) ?? opts[0];
+    if (!t) { this.say('Bu elle henüz bitiremezsin'); return; }
+    this.perform({ t: 'finish', id: t.id });
+  }
+
+  showIndicator() {
+    if (!this.game.canShowIndicator(0)) return;
+    if (this.perform({ t: 'show' })) this.say('Göstergeyi gösterdin: rakipler −1');
+  }
+
+  autoArrange(pairs) {
+    const s = this.game.solver;
+    if (pairs) { const p = s.pairs(this.hand); this.layout.arrange(p.pairs, this.sortedLeftovers(p.leftovers)); }
+    else { const a = s.best(this.hand, 'tiles'); this.layout.arrange(a.melds, this.sortedLeftovers(a.leftovers)); }
+  }
+
+  groupLabel(ts) {
+    if (ts.length >= 3 && Melds.evaluate(ts, this.game.ctx, true)) return '✓';
+    if (ts.length === 2 && Melds.isPair(ts, this.game.ctx)) return 'ÇİFT';
+    return null;
+  }
+
+  act(name) {
+    if (this.commonAct(name)) return;
+    switch (name) {
+      case 'deck': this.drawDeck(); break;
+      case 'left': this.takeDiscard(); break;
+      case 'show': this.showIndicator(); break;
+      case 'finish': this.finish(); break;
+      case 'discard': this.discard(); break;
+      case 'resultNext':
+        if (this.game.phase === 'gameOver') this.exit();
+        else if (this.game.phase === 'handOver') { this.perform({ t: 'next' }); this.turnStart = Date.now(); }
+        break;
+    }
+  }
+
+  // ---- görünüm
+  player(p, vertical) {
+    const s = this.seat(p), g = this.game;
+    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: s.level, vertical,
+      active: g.current === p && (g.phase === 'draw' || g.phase === 'discard'), badge: g.shownIndicator === p ? 'GÖSTERGE' : null, turnStart: this.turnStart });
+  }
+
+  discardHTML(p, attrs = '') {
+    const g = this.game;
+    const takeable = p === 3 && this.myTurn && g.phase === 'draw' && g.topDiscard(3) !== null;
+    return discardSlot({ tile: g.topDiscard(p), count: g.discards[p].length, active: takeable || (p === 0 && this.dropHover), attrs });
+  }
+
+  renderLayer() {
+    const g = this.game, w = this.w, h = this.h;
+    const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
+    const canDraw = this.myTurn && g.phase === 'draw';
+    const cons = `<div class="console glass">${consoleColumn('DESTE',
+      `<div class="pt4" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, active: canDraw })}</div>`, `${g.deckCount} taş`)}
+      ${consoleDivider()}${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 40, 'style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))"'),
+        faceTitle(g.indicatorTile))}
+      ${consoleDivider()}${consoleColumn('OKEY', okeyTile(g.ctx.okey), `<span class="gold">${faceTitle(g.ctx.okey)}</span>`, true)}</div>`;
+    this.layer.innerHTML = [
+      pos(w * 0.5, h * 0.12, this.player(2, false)),
+      pos(w * 0.065, h * 0.36, this.player(3, true)),
+      pos(w * 0.935, h * 0.36, this.player(1, true)),
+      pos(w * 0.25, h * 0.215, this.discardHTML(2)),
+      pos(w * 0.75, h * 0.215, this.discardHTML(1)),
+      pos(w * 0.75, h * 0.455, this.discardHTML(0, 'data-drop="1"')),
+      pos(w * 0.25, h * 0.455, this.discardHTML(3, 'data-act="left" data-pull="left"')),
+      pos(w * 0.5, h * 0.335, cons),
+      `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
+        <div class="tinfo glass"><b class="gold">OKEY</b><i></i><span>El ${g.handNumber}</span><i></i><span>20 puandan</span></div>
+        <div class="sp"></div>${soundToggles()}${roundIcon('gearshape.fill', 'gear')}</div>`,
+    ].join('');
+  }
+
+  statusPill() {
+    const g = this.game;
+    let text;
+    if (g.phase === 'draw' && this.myTurn) text = 'Sıra sende · desteden ya da soldan çek';
+    else if (g.phase === 'discard' && this.myTurn) text = this.canFinish ? "Bitirebilirsin! · taşını seç, Bitir'e bas" : 'Bir taş seç ve at (ya da yukarı sürükle)';
+    else text = `${this.seat(g.current).name} oynuyor…`;
+    const y = this.h - 2 - this.rw * RACK.resH / RACK.resW - 6 - 12.5;
+    return `<div class="pill101" style="top:${y}px">${statusPill(text, this.myTurn)}</div>`;
+  }
+
+  actions() {
+    const g = this.game;
+    let s = '';
+    if (g.canShowIndicator(0)) s += gameButton({ title: 'Göster', ic: 'eye.fill', act: 'show' });
+    s += sortControl();
+    if (this.canFinish) s += gameButton({ title: 'Bitir', ic: 'checkmark.seal.fill', primary: true, act: 'finish' });
+    else s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: true, enabled: this.myTurn && g.phase === 'discard' && this.selectedTile !== null, act: 'discard' });
+    return `<div class="acts">${s}</div>`;
+  }
+
+  resultHTML() {
+    const g = this.game;
+    if (!(g.phase === 'handOver' || g.phase === 'gameOver')) return '';
+    const r = g.result;
+    let title;
+    if (g.phase === 'gameOver') title = g.leader === 0 ? 'Oyunu kazandın!' : `${this.seat(g.leader).name} oyunu kazandı`;
+    else if (r?.winner == null) title = 'Deste bitti · berabere';
+    else title = r.winner === 0 ? 'Eli bitirdin!' : `${this.seat(r.winner).name} bitirdi`;
+    const sub = [];
+    if (r?.byOkey) sub.push('okey atarak');
+    if (r?.byPairs) sub.push('çiftle');
+    return resultSheet({ title, subtitle: sub.length ? sub.join(' · ') : null,
+      rows: [0, 1, 2, 3].map((p) => [this.seat(p).name, r ? (r.deltas[p] === 0 ? '—' : `${r.deltas[p]}`) : '—', `${g.scores[p]}`]),
+      columns: ['Bu el', 'Puan'], button: g.phase === 'gameOver' ? 'Lobiye dön' : 'Sonraki el' });
+  }
+}

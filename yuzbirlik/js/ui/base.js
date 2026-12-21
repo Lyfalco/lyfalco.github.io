@@ -1,0 +1,156 @@
+// Ortak: görsel yolları, ıstaka ölçüleri (istaka.json / tas.json), simgeler, ses, sahne koordinatı.
+
+export const ART = 'assets/art/';
+export const img = (name) => `${ART}${name}.png`;
+
+// Blender'ın yazdığı ölçüler (OkeyMasa/Resources/Art/istaka.json, tas.json)
+export const RACK = { orto: 17.0, resW: 3000, resH: 720, slot: 1.04, nslot: 15, rowV: [1.0272749565206443, -0.7429124324240425] };
+export const SPRITE = { w: 1.7, h: 2.5 };
+
+/** Yatay iPhone mantıksal ekranı (iPhone 18 Pro Max: 956×440), iOS'taki güvenli alanlarla: yanlarda 62, altta 21.
+ *  Masa içeriği bu alanın içinde, iOS ile aynı ölçülerde çizilir. */
+export const STAGE = { W: 956, H: 440, side: 62, bottom: 21, pad: 8 };
+export const CONTENT = { x: STAGE.side + STAGE.pad, w: STAGE.W - 2 * (STAGE.side + STAGE.pad), h: STAGE.H - STAGE.bottom };
+/** Screen.rackWidth */
+export const rackWidth = (w, h, extra) => Math.max(300, Math.min(w + extra * 2 - (84 + 104 + 2 * 10 + 6), h * 1.62));
+
+export function hsb(h, s, b) {
+  const i = Math.floor(h * 6), f = h * 6 - i;
+  const p = b * (1 - s), q = b * (1 - f * s), t = b * (1 - (1 - f) * s);
+  const [r, g, bl] = [[b, t, p], [q, b, p], [p, b, t], [p, q, b], [t, p, b], [b, p, q]][((i % 6) + 6) % 6];
+  return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(bl * 255)})`;
+}
+
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// SF Symbols'ün web karşılıkları (basit çizgi simgeler)
+const P = {
+  'chevron.left': '<path d="M15 5l-7 7 7 7"/>',
+  'gearshape.fill': '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  'music.note': '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/>',
+  'music.note.slash': '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><path d="M3 3l18 18"/>',
+  'speaker.wave.2.fill': '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/>',
+  'speaker.slash.fill': '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M3 3l18 18"/>',
+  'eye.fill': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+  'checkmark.seal.fill': '<path d="M12 2l2.4 2 3.1-.3.9 3 2.6 1.8-1.2 2.9 1.2 2.9-2.6 1.8-.9 3-3.1-.3L12 22l-2.4-2-3.1.3-.9-3L3 15.5l1.2-2.9L3 9.7l2.6-1.8.9-3 3.1.3z" fill="currentColor" stroke="none"/><path d="M8 12l3 3 5-6" stroke="#381f05"/>',
+  'arrow.up.forward': '<path d="M7 17L17 7M9 7h8v8"/>',
+  'arrow.right': '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  'arrow.right.to.line': '<path d="M3 12h12M10 7l5 5-5 5M20 5v14"/>',
+  'square.on.square': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 00-2 2v10"/>',
+  'rectangle.stack.badge.plus': '<rect x="3" y="8" width="13" height="12" rx="2"/><path d="M6 5h11a2 2 0 012 2v9M19 1v6M16 4h6"/>',
+  'arrow.uturn.backward': '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  'hand.tap.fill': '<path d="M9 11V5a2 2 0 114 0v6l4.5 1a2.5 2.5 0 012 2.9L19 19a3 3 0 01-3 2.5h-4.6a3 3 0 01-2.3-1.1L5.5 16a1.6 1.6 0 012.4-2.1L9 15z" fill="currentColor" stroke="none"/>',
+  'hourglass': '<path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 6-10 6-10 10s10 4 10 10"/>',
+  'info.circle.fill': '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M12 11v6M12 7.5v.5" stroke="#000"/>',
+  'exclamationmark.triangle.fill': '<path d="M12 2.5L22.5 21h-21z" fill="currentColor" stroke="none"/><path d="M12 9v5M12 17v.5" stroke="#000"/>',
+  'exclamationmark.octagon.fill': '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="currentColor" stroke="none"/><path d="M12 7v6M12 16.5v.5" stroke="#000"/>',
+  'rectangle.portrait.rotate': '<rect x="6" y="3" width="10" height="15" rx="2"/><path d="M19 9a8 8 0 01-3 11M14 21l2-1 0-2.5"/>',
+  'xmark': '<path d="M6 6l12 12M18 6L6 18"/>',
+  'person.fill': '<circle cx="12" cy="8" r="4" fill="currentColor" stroke="none"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor" stroke="none"/>',
+  'arrow.right.circle.fill': '<circle cx="12" cy="12" r="9.5"/><path d="M8 12h8M13 8l4 4-4 4"/>',
+  'arrow.up.left.and.arrow.down.right': '<path d="M4 10V4h6M4 4l6 6M20 14v6h-6M20 20l-6-6"/>',
+  'globe': '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/>',
+  'lock.fill': '<rect x="4.5" y="10.5" width="15" height="11" rx="2" fill="currentColor" stroke="none"/><path d="M8 10.5V7a4 4 0 018 0v3.5"/>',
+  'suit.spade.fill': '<path d="M12 2C9 6 3 9 3 13.5A4.5 4.5 0 0011 16c-.3 2.4-1.4 4.4-3 6h8c-1.6-1.6-2.7-3.6-3-6a4.5 4.5 0 008-2.5C21 9 15 6 12 2z" fill="currentColor" stroke="none"/>',
+  'circle.hexagongrid.circle.fill': '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5.5" stroke="#381f05" stroke-width="1.6"/><circle cx="12" cy="12" r="2" fill="#381f05" stroke="none"/>',
+};
+export function icon(name, size = 13, extra = '') {
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ${extra}>${P[name] ?? ''}</svg>`;
+}
+
+// ---- Ses: taş "şık şık" (4 çeşit, üst üste) + masa müziği; ayarlar kalıcı (iOS ile aynı anahtarlar)
+class SoundBox {
+  constructor() {
+    this.effectsOn = localStorage.getItem('sesAcik') !== '0';
+    this.musicOn = localStorage.getItem('muzikAcik') !== '0';
+    this.buffers = []; this.ctx = null; this.last = -1;
+    this.music = null; this.musicWanted = false; this.fade = null;
+    this.listeners = new Set();
+  }
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    for (let k = 1; k <= 4; k++) {
+      fetch(`assets/sound/tas-${k}.wav`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b))
+        .then((buf) => this.buffers.push(buf)).catch(() => {});
+    }
+  }
+  tile(soft = false) {
+    if (!this.effectsOn || !this.ctx || !this.buffers.length) return;
+    let i = Math.floor(Math.random() * this.buffers.length);
+    if (i === this.last) i = (i + 1) % this.buffers.length;
+    this.last = i;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers[i];
+    src.playbackRate.value = 0.94 + Math.random() * 0.13;
+    const g = this.ctx.createGain();
+    g.gain.value = soft ? 0.32 + Math.random() * 0.1 : 0.6 + Math.random() * 0.15;
+    src.connect(g).connect(this.ctx.destination);
+    src.start();
+  }
+  rampMusic(to, ms, done) {
+    clearInterval(this.fade);
+    const m = this.music; if (!m) return;
+    const from = m.volume, t0 = performance.now();
+    this.fade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      m.volume = from + (to - from) * k;
+      if (k >= 1) { clearInterval(this.fade); done?.(); }
+    }, 40);
+  }
+  startMusic() {
+    this.musicWanted = true;
+    if (!this.musicOn) return;
+    if (!this.music) { this.music = new Audio('assets/sound/muzik-masa.m4a'); this.music.loop = true; this.music.volume = 0; }
+    if (!this.music.paused) return;
+    this.music.play().catch(() => {});
+    this.rampMusic(0.32, 2500);
+  }
+  stopMusic() {
+    this.musicWanted = false;
+    this.rampMusic(0, 600, () => { if (!this.musicWanted) this.music?.pause(); });
+  }
+  toggleEffects() { this.effectsOn = !this.effectsOn; localStorage.setItem('sesAcik', this.effectsOn ? '1' : '0'); if (this.effectsOn) this.tile(); this.emit(); }
+  toggleMusic() {
+    this.musicOn = !this.musicOn; localStorage.setItem('muzikAcik', this.musicOn ? '1' : '0');
+    if (this.musicOn) { if (this.musicWanted) this.startMusic(); } else this.music?.pause();
+    this.emit();
+  }
+  emit() { for (const f of this.listeners) f(); }
+}
+export const Sound = new SoundBox();
+
+// ---- Sahne koordinatı: sayfa noktası → sahne (mantıksal) noktası (ölçek ve dikey ekranda döndürme dahil)
+export const stageInfo = { el: null, scale: 1, rotated: false };
+export function toStage(clientX, clientY) {
+  const r = stageInfo.el.getBoundingClientRect();
+  const s = stageInfo.scale;
+  if (!stageInfo.rotated) return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
+  // 90° saat yönünde döndürülmüş sahne: sahnenin sol üstü ekranın sağ üstünde
+  return { x: (clientY - r.top) / s, y: (r.right - clientX) / s };
+}
+/** Bir öğenin sahnedeki dikdörtgeni. */
+export function stageRect(el) {
+  const r = el.getBoundingClientRect();
+  const a = toStage(r.left, r.top), b = toStage(r.right, r.bottom);
+  const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y);
+  return { x: x0, y: y0, w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+}
+export const inRect = (p, r, dx = 0, dy = 0) => p.x >= r.x - dx && p.x <= r.x + r.w + dx && p.y >= r.y - dy && p.y <= r.y + r.h + dy;
+
+/** Titreşim (destekleyen telefonlarda; iOS'taki dokunsal geri bildirimin karşılığı). */
+export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* yok */ } };
+
+export function seatHue(name) {
+  let a = 7;
+  for (const ch of name) a = (a * 31 + ch.codePointAt(0)) % 997;
+  return a / 997;
+}
+export const SEATS = [
+  { name: 'Sen', initials: 'S', hue: 0.13, level: 18 },
+  { name: 'Ayşe', initials: 'A', hue: 0.08, level: 9 },
+  { name: 'Selin', initials: 'S', hue: 0.92, level: 24 },
+  { name: 'Mert', initials: 'M', hue: 0.58, level: 41 },
+];

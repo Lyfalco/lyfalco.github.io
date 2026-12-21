@@ -1,0 +1,417 @@
+// Table101.swift'in web karşılığı.
+import { Game101, defaultRules101, Move101Error } from '../engine/game101.js';
+import { execute101, apply101 } from '../engine/moves.js';
+import { play101 } from '../engine/bots.js';
+import { Melds, flatImageName, imageName } from '../engine/core.js';
+import { SEATS, Sound, hsb, esc, RACK, stageRect, icon } from './base.js';
+import { TableBase } from './table-base.js';
+import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon,
+  soundToggles, resultSheet, infoChip, genitive } from './components.js';
+import { faceTitle } from '../engine/core.js';
+
+const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32));
+
+export class Table101 extends TableBase {
+  get kind() { return 't101'; }
+  constructor(host, onExit, online = null) {
+    super(host, onExit);
+    this.initOnline(online);
+    this.timeoutSec = 45;
+    this.game = this.newGame();
+    this.botDelay = 900; this.toastY = 0.40;
+    this.progress = { points: 0, pairs: 0 };
+    this.meldRects = {}; this.dragging = null; this.hoverMeld = null;
+    this.autoArrange(false);
+    this.lastHand = new Set(this.hand.map((t) => t.id));
+    this.syncHand();
+    this.render();
+    this.scheduleBots();
+  }
+
+  get hand() { return this.game?.hands[0] ?? []; }
+  get myTurn() { const g = this.game; return g.current === 0 && (g.phase === 'draw' || g.phase === 'play'); }
+  newGame() {
+    const rules = defaultRules101();
+    const dbg = Number(new URLSearchParams(location.search).get('ybAcma'));   // deneme: açma barajı (yalnız çevrimdışı)
+    if (dbg > 0 && !this.online) rules.openPoints = dbg;
+    return new Game101(rules, this.online ? this.online.seed : randSeed(), this.online?.mySeat ?? 0);
+  }
+  applyMove(g, m, p) { return apply101(g, m, p); }
+  isOver() { return this.game.phase === 'matchOver'; }
+  botPhase(ph) { return ph === 'draw' || ph === 'play'; }
+
+  syncHand() {
+    super.syncHand();
+    const g = this.game;
+    if (g && g.opened[0] === null) this.progress = { points: g.solver.best(this.hand, 'points').points, pairs: g.solver.pairs(this.hand).pairs.length };
+  }
+
+  announce(p, wasOpen) {
+    if (p === 0) return;
+    const o = this.game.opened[p];
+    if (!wasOpen && o) this.say(o.pairs ? `${this.seat(p).name} ${o.n} çiftle açtı` : `${this.seat(p).name} ${o.n} ile açtı`);
+    if (this.game.lastEvent) this.say(`${this.seat(p).name}: ${this.game.lastEvent}`, true);
+  }
+
+  botPlay(g, p) {
+    const wasOpen = g.opened[p] !== null;
+    g.lastEvent = null;
+    play101(g, p, (m) => { const ok = apply101(g, m, p); if (ok) { Sound.tile(true); this.send(p, m); } return ok; });
+    this.announce(p, wasOpen);
+  }
+
+  perform(m, quiet = false) {
+    try { execute101(this.game, m, 0); } catch (e) {
+      if (e instanceof Move101Error) { if (!quiet) this.say(e.text, true); this.syncHand(); this.render(); return false; }
+      throw e;
+    }
+    this.send(0, m);
+    if (this.isOver()) this.online?.finish();
+    if (m.t !== 'next') Sound.tile(false);
+    if (m.t === 'next') { this.layout.slots.fill(null); this.autoArrange(false); this.lastHand = new Set(this.hand.map((t) => t.id)); }
+    if (m.t === 'discard') this.turnStart = Date.now();
+    this.syncHand();
+    this.render();
+    this.scheduleBots();
+    return true;
+  }
+
+  pullEnabled() { return this.myTurn && this.game.phase === 'draw'; }
+  pullImage(kind) {
+    if (kind === 'deck') return this.game.deckCount > 0 ? 'tas_arka' : null;
+    const t = this.game.topDiscard(3);
+    return t ? imageName(t) : null;
+  }
+
+  drawDeck() {
+    if (!this.myTurn) return;
+    if (this.game.phase !== 'draw') { this.say('Bu tur zaten taş çektin'); return; }
+    this.perform({ t: 'draw' });
+  }
+
+  takeDiscard() {
+    const g = this.game;
+    if (!(this.myTurn && g.phase === 'draw')) return;
+    const d = g.topDiscard(3);
+    if (!d) return;
+    if (g.ctx.isWild(d)) { this.say('Atılan okey alınamaz', true); return; }
+    if (this.perform({ t: 'take' })) this.say(g.opened[0] === null ? 'Aldığın taşla bu tur açmalısın' : 'Aldığın taşı bu tur kullanmalısın');
+  }
+
+  get openingPoints() { const g = this.game; return g.opened[0] === null && g.phase === 'play' && this.myTurn ? g.bestOpening(0)?.points ?? null : null; }
+  get openingPairs() { const g = this.game; return g.opened[0] === null && g.phase === 'play' && this.myTurn ? g.bestPairs(0)?.length ?? null : null; }
+  get layableCount() {
+    const g = this.game;
+    if (!(this.myTurn && g.phase === 'play' && g.opened[0] !== null)) return 0;
+    return g.layable(0).filter((m) => this.hand.length > m.length).length;
+  }
+
+  open() {
+    const g = this.game, o = g.bestOpening(0);
+    if (!o) return;
+    const ids = (ts) => ts.map((t) => t.id);
+    if (!this.perform({ t: 'open', melds: o.melds.map(ids) }, true)) {
+      const pts = (m) => Melds.evaluate(m, g.ctx, false)?.points ?? 0;
+      const sorted = o.melds.slice().sort((a, b) => pts(a) - pts(b));
+      if (!(sorted.length > 1 && this.perform({ t: 'open', melds: sorted.slice(1).map(ids) }))) return;
+    }
+    if (g.opened[0] && !g.opened[0].pairs) this.say(`${g.opened[0].n} ile açtın`);
+  }
+
+  openPairs() {
+    const pr = this.game.bestPairs(0);
+    if (!pr) return;
+    const n = Math.min(pr.length, Math.trunc((this.hand.length - 1) / 2));
+    if (this.perform({ t: 'openPairs', melds: pr.slice(0, n).map((p) => p.map((t) => t.id)) })) this.say(`${n} çiftle açtın`);
+  }
+
+  layAll() {
+    for (const m of this.game.layable(0)) if (this.game.hands[0].length > m.length) this.perform({ t: 'lay', ids: m.map((t) => t.id) });
+  }
+
+  targets(t) {
+    const g = this.game;
+    if (!(t && this.myTurn && g.phase === 'play' && g.opened[0] !== null)) return new Set();
+    return new Set(g.table.filter((m) => g.canAdd(t, m.id)).map((m) => m.id));
+  }
+
+  discard(tile = null, confirmed = false) {
+    const g = this.game;
+    if (!this.myTurn) { this.render(); return; }
+    if (g.phase !== 'play') { this.say('Önce desteden ya da soldan çek'); return; }
+    const t = tile ?? this.selectedTile;
+    if (!t) return;
+    if (!confirmed) {
+      if (this.hand.length > 1 && (g.ctx.isWild(t) || g.isWorkable(t))) {
+        const wild = g.ctx.isWild(t), pen = g.rules.penalty;
+        const m = wild ? null : g.table.find((x) => g.canAdd(t, x.id));
+        if (m) {
+          let shown = [...m.tiles, t];
+          if (m.kind === 'run') shown.sort((a, b) => (g.ctx.face(a)?.number ?? 0) - (g.ctx.face(b)?.number ?? 0));
+          const f = g.ctx.face(t);
+          this.ask = { title: `İşlek taş: +${pen} ceza`,
+            message: `${f ? faceTitle(f) : 'Bu taş'} ${genitive(this.seat(m.owner).name)} açtığı pere işlenir. İşlek taşı atan +${pen} ceza yer; ` +
+              (g.opened[0] ? 'atmak yerine pere sürükleyip işleyebilirsin.' : 'elini açınca bu taşı o pere işleyebilirsin.'),
+            confirm: 'Cezayla at', icon: 'exclamationmark.octagon.fill', tile: t, meld: shown, meldId: m.id };
+        } else {
+          this.ask = { title: `Okey atarsan +${pen} ceza`, message: 'Okeyi atmak cezalıdır. Okey elinde kalırsa da el sonunda ceza yazılır.',
+            confirm: 'Cezayla at', icon: 'exclamationmark.octagon.fill', tile: t };
+        }
+        this.render(); return;
+      }
+      if (this.flipped.has(t.id)) {
+        this.ask = { title: 'Ters çevirdiğin taş', message: 'Bu taşı ters çevirip ayırmıştın. Atılsın mı?', confirm: 'At',
+          icon: 'rectangle.portrait.rotate', tile: t, danger: false };
+        this.render(); return;
+      }
+    }
+    this.selected = null;
+    g.lastEvent = null;
+    if (this.perform({ t: 'discard', id: t.id }) && g.lastEvent) this.say(g.lastEvent, true);
+  }
+
+  autoArrange(pairs) {
+    const s = this.game.solver;
+    if (pairs) { const p = s.pairs(this.hand); this.layout.arrange(p.pairs, this.sortedLeftovers(p.leftovers)); }
+    else { const a = s.best(this.hand, 'points'); this.layout.arrange(a.melds, this.sortedLeftovers(a.leftovers)); }
+  }
+
+  get arrangedPoints() {
+    const byId = new Map(this.hand.map((t) => [t.id, t]));
+    return this.layout.groups().reduce((sum, g) => {
+      const ts = g.ids.map((i) => byId.get(i)).filter(Boolean);
+      return sum + (Melds.evaluate(ts, this.game.ctx, false)?.points ?? 0);
+    }, 0);
+  }
+
+  groupLabel(ts) {
+    if (ts.length >= 3) { const e = Melds.evaluate(ts, this.game.ctx, false); if (e) return `${e.points}`; }
+    if (ts.length === 2 && Melds.isPair(ts, this.game.ctx)) return 'ÇİFT';
+    return null;
+  }
+
+  highlightTiles() {
+    const g = this.game;
+    if (!(g && this.myTurn && g.phase === 'play' && g.opened[0] !== null)) return new Set();
+    return new Set(this.hand.filter((t) => g.table.some((m) => g.canAdd(t, m.id))).map((t) => t.id));
+  }
+
+  // pere sürükleyerek işleme
+  zones() { return this.meldRects; }
+  zoneAccepts(t, id) { return this.targets(t).has(id); }
+  dropZone(t, id) { this.selected = null; this.perform({ t: 'add', id: t.id, meld: id }); }
+  zoneHover(id) { this.hoverMeld = id; this.renderLayer(); }
+  dragTile(t) { this.dragging = t; this.renderLayer(); }
+
+  act(name, el) {
+    if (this.commonAct(name)) return;
+    switch (name) {
+      case 'deck': this.drawDeck(); break;
+      case 'left': this.takeDiscard(); break;
+      case 'open': this.open(); break;
+      case 'openPairs': this.openPairs(); break;
+      case 'lay': this.layAll(); break;
+      case 'giveBack': this.perform({ t: 'giveBack' }); break;
+      case 'discard': this.discard(); break;
+      case 'meld': {
+        const t = this.selected !== null ? this.selectedTile : null;
+        // elinde seçili taş varsa pere işle, yoksa masayı büyüt
+        if (!t || this.game.opened[0] === null) { this.bigTable = true; this.render(); return; }
+        this.perform({ t: 'add', id: t.id, meld: Number(el.dataset.meld) });
+        break;
+      }
+      case 'bigTable': this.bigTable = true; this.render(); break;
+      case 'bigClose': this.bigTable = false; this.render(); break;
+      case 'resultNext':
+        if (this.game.phase === 'matchOver') this.exit();
+        else if (this.game.phase === 'handOver') { this.perform({ t: 'next' }); this.turnStart = Date.now(); }
+        break;
+    }
+  }
+
+  // ---- görünüm
+  player(p, vertical) {
+    const s = this.seat(p), g = this.game, o = g.opened[p];
+    const badge = o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n}`) : null;
+    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: s.level, vertical,
+      active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badge, turnStart: this.turnStart });
+  }
+
+  discardHTML(p, attrs = '') {
+    const g = this.game, top = g.topDiscard(p);
+    const takeable = p === 3 && this.myTurn && g.phase === 'draw' && top !== null && !g.ctx.isWild(top);
+    return discardSlot({ tile: top, count: g.discards[p].length, active: takeable || (p === 0 && this.dropHover), attrs });
+  }
+
+  renderLayer() {
+    const g = this.game, w = this.w, h = this.h;
+    const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
+    const rackTop = h - this.rw * RACK.resH / RACK.resW - 2;
+    const pillY = rackTop - 17;
+    this.pillY = pillY;
+    const boardTop = h * 0.115 + 26, boardBottom = pillY - 19;
+    this.layer.innerHTML = [
+      pos(w * 0.5, h * 0.115, this.player(2, false)),
+      pos(w * 0.065, h * 0.40, this.player(3, true)),
+      pos(w * 0.935, h * 0.40, this.player(1, true)),
+      pos(w * 0.17, h * 0.235, this.discardHTML(2)),
+      pos(w * 0.83, h * 0.235, this.discardHTML(1)),
+      pos(w * 0.83, h * 0.535, this.discardHTML(0, 'data-drop="1"')),
+      pos(w * 0.17, h * 0.535, this.discardHTML(3, 'data-act="left" data-pull="left"')),
+      pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w * 0.55, Math.max(120, boardBottom - boardTop))),
+      `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
+        <div class="tinfo glass"><b class="gold">101 OKEY</b><i></i><span>El ${g.handNumber}/${g.rules.hands}</span><i></i><span>Açma ${g.rules.openPoints} · 5 çift</span></div>
+        <div class="sp"></div>${soundToggles()}${roundIcon('gearshape.fill', 'gear')}</div>`,
+    ].join('');
+    // per çerçeveleri (sürükleyerek işleme hedefleri)
+    const rects = {};
+    for (const el of this.layer.querySelectorAll('[data-meld]')) rects[el.dataset.meld] = stageRect(el);
+    this.meldRects = rects;
+    if (this.rack) this.rack.props.dropZones = rects;
+  }
+
+  /** Perler: karşı, sol, sağ, sen sırasıyla tek akışta. */
+  orderedMelds() { return [2, 3, 1, 0].flatMap((p) => this.game.table.filter((m) => m.owner === p)); }
+
+  board(width, height) {
+    const g = this.game;
+    const sel = this.selected !== null ? this.selectedTile : null;
+    const targets = this.dragging ? this.targets(this.dragging) : this.targets(sel);
+    if (this.ask?.meldId) targets.add(this.ask.meldId);
+    const headH = 34;
+    const melds = this.orderedMelds();
+    const areaW = width - 12, areaH = height - headH - 12 - 4;
+    const tw = fitTileWidth(melds.map((m) => m.tiles.length), areaW, areaH, 30);
+    const body = melds.length === 0
+      ? `<div class="bempty"><b>Henüz açan yok</b><span>${g.rules.openPoints} sayı ya da ${g.rules.openPairs} çiftle açan perlerini buraya indirir</span></div>`
+      : `<div class="mflow" style="column-gap:${Math.max(4, tw * 0.3)}px">${melds.map((m) => this.meldHTML(m, targets.has(m.id), this.hoverMeld === m.id, tw)).join('')}</div>
+         <span class="bexpand" data-act="bigTable">${icon('arrow.up.left.and.arrow.down.right', 9)}</span>`;
+    return `<div class="board glass strong" style="width:${width}px;height:${height}px">${this.boardHeader(headH)}
+      <div class="barea" data-act="bigTable" style="width:${areaW}px;height:${areaH}px">${body}</div></div>`;
+  }
+
+  ownerBadge(p, size) {
+    const s = this.seat(p);
+    return `<i class="obadge" style="width:${size}px;height:${size}px;font-size:${size * 0.58}px;background:linear-gradient(135deg,${hsb(s.hue, 0.5, 0.95)},${hsb(s.hue, 0.75, 0.5)})">${p === 0 ? 'S' : esc(s.initials)}</i>`;
+  }
+
+  meldHTML(m, target, hot, tw) {
+    const hue = this.seat(m.owner).hue;
+    const b = Math.max(10, Math.min(15, tw * 0.5));
+    return `<div class="meld ${target ? 'target' : ''} ${hot ? 'hot' : ''}" data-act="meld" data-meld="${m.id}"
+      style="border-radius:${Math.max(4, tw * 0.2)}px;--own:${hsb(hue, 0.55, 0.85)}">${this.ownerBadge(m.owner, b)}
+      ${m.tiles.map((t) => `<img src="assets/art/${flatImageName(t)}.png" style="width:${tw}px;margin-right:${-tw * 0.06}px" draggable="false" alt="">`).join('')}</div>`;
+  }
+
+  openLabel(p) { const o = this.game.opened[p]; return o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n} AÇTI`) : 'AÇMADI'; }
+
+  bigTableHTML() {
+    const g = this.game, w = this.w, h = this.h;
+    const panelW = w * 0.92, panelH = h * 0.86, nameW = 110;
+    const rowH = (panelH - 50 - 3 * 6) / 4;
+    const targets = this.targets(this.selected !== null ? this.selectedTile : null);
+    const rows = [2, 3, 1, 0].map((p) => {
+      const melds = g.table.filter((m) => m.owner === p);
+      const areaW = panelW - 28 - 16 - nameW - 10 - 8;
+      const tw = fitTileWidth(melds.map((m) => m.tiles.length), areaW, rowH - 8, 40);
+      const s = this.seat(p);
+      return `<div class="brow2 ${g.current === p ? 'cur' : ''}" style="height:${rowH}px">
+        <div class="bname" style="width:${nameW}px"><div>${this.ownerBadge(p, 20)}<b>${p === 0 ? 'Sen' : esc(s.name)}</b></div>
+        <span class="schip ${g.opened[p] ? 'on' : ''}">${this.openLabel(p)}</span></div>
+        ${melds.length ? `<div class="mflow" style="width:${areaW}px;column-gap:${Math.max(6, tw * 0.3)}px;row-gap:5px">${melds.map((m) => this.meldHTML(m, targets.has(m.id), false, tw)).join('')}</div>`
+          : '<span class="bdash">—</span>'}</div>`;
+    }).join('');
+    return `<div class="overlay bigt"><div class="dim" data-act="bigClose"></div>
+      <div class="bigpanel glass strong" style="width:${panelW}px;height:${panelH}px">
+      <div class="bigtop"><b class="gold">MASA</b><span>Okey: ${faceTitle(g.ctx.okey)}</span><span class="sp"></span>${roundIcon('xmark', 'bigClose')}</div>
+      ${rows}</div></div>`;
+  }
+
+  boardHeader(height) {
+    const g = this.game;
+    const canDraw = this.myTurn && g.phase === 'draw';
+    const label = (t, v, gold) => `<div class="blabel ${gold ? 'gold' : ''}"><div class="bl-t">${t}</div>${v != null ? `<div class="bl-v">${v}</div>` : ''}</div>`;
+    return `<div class="bhead" style="height:${height}px">
+      ${infoChip(deckStack({ count: g.deckCount, width: 22, active: canDraw }) + label(canDraw ? 'ÇEK' : 'DESTE', g.deckCount, canDraw), canDraw, 'data-act="deck" data-pull="deck"')}
+      ${infoChip(tileImg(flatImageName(g.indicatorTile), 23) + label('GÖSTERGE', null, false))}
+      ${infoChip(`<div style="width:27px;height:33px;display:grid;place-items:center">${okeyTile(g.ctx.okey, 23)}</div>` + label('OKEY', null, true))}
+      <div class="sp"></div>${g.opened[0] === null ? this.openMeter() : ''}</div>`;
+  }
+
+  openMeter() {
+    const pts = this.progress.points, prs = this.progress.pairs;
+    const need = this.game.rules.openPoints, needP = this.game.rules.openPairs;
+    const meter = (title, value, frac, done) => `<div class="meter"><div class="mrow"><span class="bl-t">${title}</span><b class="${done ? 'gold' : ''}">${value}</b></div>
+      <div class="mbar"><i class="${done ? 'done' : ''}" style="width:${50 * Math.min(1, Math.max(0.04, frac))}px"></i></div></div>`;
+    return `<div class="ometer">${meter('PER', `${pts}/${need}`, pts / need, pts >= need)}${meter('ÇİFT', `${prs}/${needP}`, prs / needP, prs >= needP)}</div>`;
+  }
+
+  statusPill() {
+    const g = this.game;
+    let text;
+    if (!this.myTurn) text = `${this.seat(g.current).name} oynuyor…`;
+    else if (g.phase === 'draw') text = 'Sıra sende · desteden ya da soldan çek';
+    else if (g.mustUseTaken) text = g.opened[0] === null ? 'Aldığın taşla aç ya da geri koy' : 'Aldığın taşı kullan ya da geri koy';
+    else if (g.opened[0] === null) { const p = this.openingPoints; text = p ? `${p} ile açabilirsin!` : 'Açmak için 101 ya da 5 çift gerekir · taş at'; }
+    else if (this.highlightTiles().size) text = 'Altın noktalı taşları masaya işleyebilirsin';
+    else text = 'Bir taş seç ve at';
+    return `<div class="pill101" style="top:${this.pillY ?? 0}px">${statusPill(text, this.myTurn)}</div>`;
+  }
+
+  /** Anlık sayı: açmadan önce dizili perlerin toplamı, açtıktan sonra elde kalan ceza (iOS scoreCard). */
+  scoreCard() {
+    const g = this.game, opened = g.opened[0] !== null, need = g.rules.openPoints;
+    const arr = this.arrangedPoints;
+    const value = opened ? g.pendingPenalty(0) : arr;
+    const good = !opened && arr >= need;
+    const sub = opened ? 'kalan taş cezası'
+      : (good ? 'açabilirsin' : (this.progress.points > arr ? `dizersen ${this.progress.points}` : `101'e ${Math.max(0, need - arr)}`));
+    return `<div class="scard ${good ? 'good' : ''} ${opened ? 'opened' : ''}"><span>${opened ? 'ELDE' : 'SAYIN'}</span><b>${value}</b><i>${sub}</i></div>`;
+  }
+
+  actions() {
+    const g = this.game;
+    let s = this.scoreCard();
+    const op = this.openingPoints, opr = this.openingPairs, lc = this.layableCount;
+    if (g.opened[0] === null) {
+      if (op) s += gameButton({ title: 'Aç', ic: 'rectangle.stack.badge.plus', primary: true, badge: `${op}`, act: 'open' });
+      if (opr) s += gameButton({ title: 'Çift Aç', ic: 'square.on.square', primary: !op, badge: `${opr}`, act: 'openPairs' });
+    } else if (lc > 0) {
+      s += gameButton({ title: g.opened[0].pairs ? 'Çift İndir' : 'Per İndir', ic: 'rectangle.stack.badge.plus', primary: true, badge: `${lc}`, act: 'lay' });
+    }
+    if (g.canReturnTaken && this.myTurn) s += gameButton({ title: 'Geri Koy', ic: 'arrow.uturn.backward', act: 'giveBack' });
+    s += sortControl();
+    s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: !op && lc === 0,
+      enabled: this.myTurn && g.phase === 'play' && this.selectedTile !== null && !g.mustUseTaken, act: 'discard' });
+    return `<div class="acts">${s}</div>`;
+  }
+
+  resultHTML() {
+    const g = this.game;
+    if (!(g.phase === 'handOver' || g.phase === 'matchOver')) return this.bigTable ? this.bigTableHTML() : '';
+    const r = g.result;
+    let title;
+    if (g.phase === 'matchOver') title = g.leader === 0 ? 'Maçı kazandın!' : `${this.seat(g.leader).name} maçı kazandı`;
+    else if (r?.winner == null) title = 'Deste bitti';
+    else title = r.winner === 0 ? 'Eli bitirdin!' : `${this.seat(r.winner).name} bitirdi`;
+    return resultSheet({ title, subtitle: r?.notes.length ? r.notes.join(' · ') : 'Düşük puan iyidir',
+      rows: [0, 1, 2, 3].map((p) => [this.seat(p).name, r ? `${r.points[p]}` : '—', `${g.totals[p]}`]),
+      columns: ['Bu el', 'Toplam'], button: g.phase === 'matchOver' ? 'Lobiye dön' : 'Sonraki el' });
+  }
+}
+
+/** Bütün perlerin alana sığdığı en büyük taş genişliği (MeldFlow.fitTileWidth ile aynı). */
+export function fitTileWidth(counts, width, height, maxW) {
+  if (!counts.length) return maxW;
+  for (let tw = maxW; tw > 8; tw -= 0.5) {
+    const gap = Math.max(4, tw * 0.3), rowH = tw * 1.341 + 4;
+    let x = 0, rows = 1;
+    for (const n of counts) {
+      const w = n * tw * 0.94 + tw * 0.06 + 4;
+      if (x > 0 && x + w > width) { rows++; x = 0; }
+      x += w + gap;
+    }
+    if (rows * rowH + (rows - 1) * 4 <= height) return tw;
+  }
+  return 8;
+}

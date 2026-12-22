@@ -1,5 +1,5 @@
 // Giriş noktası: sahneyi pencereye ölçekler (dikey ekranda yatay çevirir), lobi ↔ masa geçişi.
-import { STAGE, stageInfo, Sound } from './ui/base.js';
+import { STAGE, stageInfo, Sound, SEATS } from './ui/base.js';
 import { Lobby } from './ui/lobby.js';
 import { ClassicTable } from './ui/classic.js';
 import { Table101 } from './ui/table101.js';
@@ -34,12 +34,13 @@ const localProfile = () => {
   return null;
 };
 let profile = null;
+const fromAuth = () => ({ name: Auth.name, chips: Auth.profile?.chips ?? 10000, level: Auth.profile?.level ?? 1, guest: Auth.isGuest, photo: Auth.photo });
 const online = configured();
 
 async function signIn(nick) {
   if (online) {
     await Auth.signInGuest(nick);
-    profile = { name: Auth.name, chips: Auth.profile?.chips ?? 10000, level: Auth.profile?.level ?? 1, guest: true };
+    profile = fromAuth();
   } else {
     profile = { name: nick ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 10000, level: 1, guest: true };
     if (nick) localStorage.setItem('sonNick', nick);
@@ -49,7 +50,14 @@ async function signIn(nick) {
 
 let lobby = null, login = null;
 function showLogin() {
-  login = new Login(stage, async (nick) => { await signIn(nick); login.destroy(); login = null; showLobby(); });
+  const done = () => { login.destroy(); login = null; Object.assign(SEATS[0], { photo: profile?.photo ?? null }); showLobby(); };
+  const linked = online && Auth.user && !Auth.isGuest;
+  login = new Login(stage, async (nick) => { await signIn(nick); done(); }, {
+    onProvider: online ? async (kind) => { await Auth.signInWith(kind); profile = fromAuth(); done(); } : null,
+    nick: linked ? Auth.name : null,
+    account: linked ? { label: `${Auth.profile?.provider === 'facebook.com' ? 'Facebook' : 'Google'} hesabınla bağlısın`,
+      onSignOut: async () => { await Auth.signOut(); profile = null; SEATS[0].photo = null; login.destroy(); showLogin(); } } : null,
+  });
 }
 function showLobby() {
   lobby = new Lobby(stage, play, profile, online ? playOnline : null);
@@ -76,7 +84,7 @@ async function boot() {
   const q = new URLSearchParams(location.search).get('masa');
   if (online) {
     try { await Auth.start(); } catch (e) { console.warn(e); }
-    if (Auth.user && Auth.profile) profile = { name: Auth.name, chips: Auth.profile.chips ?? 10000, level: Auth.profile.level ?? 1, guest: true };
+    if (Auth.user && Auth.profile) { profile = fromAuth(); SEATS[0].photo = profile.photo; }
   } else profile = localProfile();
   if (q === 'okey' || q === '101') {
     profile = profile ?? { name: 'Misafir', chips: 10000, level: 1, guest: true };

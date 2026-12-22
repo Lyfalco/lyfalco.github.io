@@ -127,8 +127,9 @@ export class Game101 {
       if (!e) throw E('invalidMeld');
       total += e.points;
     }
-    if (total < this.rules.openPoints) throw E('notEnough', total);
     const flat = melds.flat();
+    // 21 taşın hepsi perdeyse toplam 101'in altında da açılır
+    if (total < this.rules.openPoints && flat.length !== this.hands[p].length - 1) throw E('notEnough', total);
     if (this.takenDiscard && !containsTile(flat, this.takenDiscard)) throw E('mustUseTaken');
     if (new Set(flat.map((t) => t.id)).size !== flat.length) throw E('invalidMeld');
     if (!this.removeFromHand(p, flat)) throw this.lastError ?? E('invalidMeld');
@@ -150,6 +151,7 @@ export class Game101 {
     this.opened[p] = { pairs: true, n: pairs.length };
     this.laidThisTurn = true; this.openedThisTurn = true;
     this.useTaken(flat);
+    if (this.opened.every((o) => o?.pairs)) this.cancelHand();
   }
 
   lay(p, meld) {
@@ -171,20 +173,39 @@ export class Game101 {
     this.useTaken(meld);
   }
 
+  /** Taş bu pere işlenirse per nasıl görünür? İşlenemiyorsa null. Seri yalnız iki ucundan uzar, okey yer değiştirmez. */
+  extended(m, tile) {
+    const ctx = this.ctx, f = ctx.face(tile);
+    if (m.kind === 'pair') return null;
+    const faces = m.tiles.map((t) => ctx.face(t)).filter((x) => x);
+    if (m.kind === 'group') {
+      if (m.tiles.length >= 4) return null;
+      if (f && (f.number !== faces[0].number || faces.some((x) => x.color === f.color))) return null;
+      return this.ordered([...m.tiles, tile], 'group');
+    }
+    const i = m.tiles.findIndex((t) => ctx.face(t) !== null);
+    if (i < 0) return null;
+    const lo = ctx.face(m.tiles[i]).number - i, hi = lo + m.tiles.length - 1;
+    if (!f) return hi < 13 ? [...m.tiles, tile] : (lo > 1 ? [tile, ...m.tiles] : null);
+    if (f.color !== faces[0].color) return null;
+    if (f.number === hi + 1) return [...m.tiles, tile];
+    if (f.number === lo - 1) return [tile, ...m.tiles];
+    return null;
+  }
+
   canAdd(tile, meldId) {
     const m = this.table.find((x) => x.id === meldId);
-    if (!m || m.kind === 'pair') return false;
-    return Melds.evaluate([...m.tiles, tile], this.ctx, false) !== null;
+    return !!m && this.extended(m, tile) !== null;
   }
 
   add(p, tile, meldId) {
     this.check(p);
     if (!this.opened[p]) throw E('notOpened');
     const mi = this.table.findIndex((x) => x.id === meldId);
-    if (!this.canAdd(tile, meldId) || mi < 0) throw E('cannotAdd');
+    const grown = mi < 0 ? null : this.extended(this.table[mi], tile);
+    if (!grown) throw E('cannotAdd');
     if (!this.removeFromHand(p, [tile])) throw this.lastError ?? E('cannotAdd');
-    const m = this.table[mi];
-    m.tiles = this.ordered([...m.tiles, tile], m.kind);
+    this.table[mi].tiles = grown;
     this.laidThisTurn = true;
     this.useTaken([tile]);
   }
@@ -210,7 +231,7 @@ export class Game101 {
   }
 
   isWorkable(tile) {
-    return this.table.some((m) => m.kind !== 'pair' && Melds.evaluate([...m.tiles, tile], this.ctx, false) !== null);
+    return this.table.some((m) => this.extended(m, tile) !== null);
   }
 
   get mustUseTaken() { return this.takenDiscard !== null; }
@@ -234,11 +255,14 @@ export class Game101 {
   }
 
   /** El şimdi (düz bitişle) kapansa p'nin yazacağı ceza (Swift pendingPenalty ile aynı). */
-  pendingPenalty(p) {
-    const { pts, okeys } = this.handValue(p);
+  pendingPenalty(p) { return this.handPenalty(p, 1); }
+
+  /** Açmadıysa 2×101; açtıysa kalan taşlar (çiftle ×2) × mult ve her okey +101. */
+  handPenalty(p, mult) {
     const o = this.opened[p];
-    const base = o === null ? 2 * this.rules.penalty : pts * (o.pairs ? 2 : 1);
-    return base + okeys * this.rules.penalty;
+    if (!o) return 2 * this.rules.penalty * mult;
+    const { pts, okeys } = this.handValue(p);
+    return pts * (o.pairs ? 2 : 1) * mult + okeys * this.rules.penalty;
   }
 
   handValue(p) {
@@ -250,17 +274,14 @@ export class Game101 {
   finishHand(w, last) {
     const byOkey = this.ctx.isWild(last);
     const byPairs = this.opened[w]?.pairs ?? false;
-    const direct = this.openedThisTurn;
+    // elden bitme: tek turda açıp bitirdi ve başka kimse açmamıştı
+    const direct = this.openedThisTurn && !this.opened.some((o, i) => i !== w && o);
     const pen = this.rules.penalty;
     const r = { winner: w, byOkey, direct, points: [0, 0, 0, 0], notes: [] };
     const mult = (byOkey ? 2 : 1) * (byPairs ? 2 : 1);
     for (let p = 0; p < 4; p++) {
       if (p === w) { r.points[p] = direct ? -2 * pen * (byOkey ? 2 : 1) : -pen * mult; continue; }
-      const { pts, okeys } = this.handValue(p);
-      if (direct) r.points[p] = 4 * pen * (byOkey ? 2 : 1);
-      else if (!this.opened[p]) r.points[p] = 2 * pen * mult;
-      else r.points[p] = pts * (this.opened[p].pairs ? 2 : 1);
-      r.points[p] += okeys * pen;
+      r.points[p] = direct ? 4 * pen * (byOkey ? 2 : 1) : this.handPenalty(p, mult);
     }
     if (direct) r.notes.push('Elden bitti');
     if (byOkey) r.notes.push('Okey atarak bitti');
@@ -270,17 +291,15 @@ export class Game101 {
 
   endHandEmptyPile() {
     const r = { winner: null, byOkey: false, direct: false, points: [0, 0, 0, 0], notes: [] };
-    const pen = this.rules.penalty;
-    if (this.opened.some((o) => o)) {
-      for (let p = 0; p < 4; p++) {
-        const { pts, okeys } = this.handValue(p);
-        if (!this.opened[p]) r.points[p] = 2 * pen;
-        else r.points[p] = pts * (this.opened[p].pairs ? 2 : 1);
-        r.points[p] += okeys * pen;
-      }
-    }
+    if (this.opened.some((o) => o)) for (let p = 0; p < 4; p++) r.points[p] = this.handPenalty(p, 1);
     r.notes.push('Deste bitti');
     this.closeHand(r);
+  }
+
+  /** Dördü de çiftle açtı: kimse bitiremez, el iptal. */
+  cancelHand() {
+    this.penalties = [0, 0, 0, 0];
+    this.closeHand({ winner: null, byOkey: false, direct: false, points: [0, 0, 0, 0], notes: ['Herkes çiftle açtı · el iptal'] });
   }
 
   closeHand(r) {
@@ -291,11 +310,17 @@ export class Game101 {
 
   nextHand() { if (this.phase === 'handOver') this.startHand(); }
 
-  get leader() { return argMin([0, 1, 2, 3], (i) => this.totals[i]); }
+  /** Eşitlikte küçük genel koltuk: her cihaz aynı kazananı görür. */
+  get leader() { return argMin([0, 1, 2, 3], (i) => this.totals[i] * 4 + ((i + this.rotation) % 4)); }
 
   bestOpening(p) {
     const a = this.solver.best(this.hands[p], 'points');
-    if (a.points < this.rules.openPoints) return null;
+    if (a.points < this.rules.openPoints) {
+      if (a.leftovers.length > 6) return null;
+      const full = this.solver.best(this.hands[p], 'tiles');
+      if (full.leftovers.length !== 1 || (this.takenDiscard && !containsTile(full.melds.flat(), this.takenDiscard))) return null;
+      return { melds: full.melds, points: full.points };
+    }
     if (this.takenDiscard && !containsTile(a.melds.flat(), this.takenDiscard)) return null;
     return { melds: a.melds, points: a.points };
   }

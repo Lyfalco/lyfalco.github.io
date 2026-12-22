@@ -135,7 +135,7 @@ export function play101(g, p, act = null) {
     let took = false;
     const d = g.topDiscard(Seats.prev(p));
     if (d && !ctx.isWild(d)) {
-      const workable = g.table.some((m) => m.kind !== 'pair' && Melds.evaluate([...m.tiles, d], ctx, false) !== null);
+      const workable = g.isWorkable(d);
       if (!g.opened[p]) {
         const a = g.solver.best([...g.hands[p], d], 'points');
         if (a.points >= g.rules.openPoints && containsTile(a.melds.flat(), d) && a.leftovers.length >= 1) took = act({ t: 'take' });
@@ -171,6 +171,7 @@ export function play101(g, p, act = null) {
       }
     }
   }
+  if (!(g.phase === 'play' && g.current === p)) return;   // dördü de çiftle açtıysa el kapandı
   const o = g.opened[p];
   if (o) {
     if (!o.pairs) {

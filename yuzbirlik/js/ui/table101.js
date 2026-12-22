@@ -146,8 +146,7 @@ export class Table101 extends TableBase {
         const wild = g.ctx.isWild(t), pen = g.rules.penalty;
         const m = wild ? null : g.table.find((x) => g.canAdd(t, x.id));
         if (m) {
-          let shown = [...m.tiles, t];
-          if (m.kind === 'run') shown.sort((a, b) => (g.ctx.face(a)?.number ?? 0) - (g.ctx.face(b)?.number ?? 0));
+          const shown = g.extended(m, t) ?? [...m.tiles, t];
           const f = g.ctx.face(t);
           this.ask = { title: `İşlek taş: +${pen} ceza`,
             message: `${f ? faceTitle(f) : 'Bu taş'} ${genitive(this.seat(m.owner).name)} açtığı pere işlenir. İşlek taşı atan +${pen} ceza yer; ` +
@@ -233,7 +232,7 @@ export class Table101 extends TableBase {
   player(p, vertical) {
     const s = this.seat(p), g = this.game, o = g.opened[p];
     const badge = o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n}`) : null;
-    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: s.level, vertical,
+    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: s.level, photo: s.photo, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badge, turnStart: this.turnStart });
   }
 
@@ -392,7 +391,7 @@ export class Table101 extends TableBase {
     const r = g.result;
     let title;
     if (g.phase === 'matchOver') title = g.leader === 0 ? 'Maçı kazandın!' : `${this.seat(g.leader).name} maçı kazandı`;
-    else if (r?.winner == null) title = 'Deste bitti';
+    else if (r?.winner == null) title = g.deckCount ? 'El iptal' : 'Deste bitti';
     else title = r.winner === 0 ? 'Eli bitirdin!' : `${this.seat(r.winner).name} bitirdi`;
     return resultSheet({ title, subtitle: r?.notes.length ? r.notes.join(' · ') : 'Düşük puan iyidir',
       rows: [0, 1, 2, 3].map((p) => [this.seat(p).name, r ? `${r.points[p]}` : '—', `${g.totals[p]}`]),

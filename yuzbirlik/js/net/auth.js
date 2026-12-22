@@ -1,7 +1,10 @@
-// AuthService.swift'in web karşılığı: takma adla misafir (anonim) giriş, Firestore users/{uid} profili.
+// AuthService.swift'in web karşılığı: takma adla misafir (anonim), Google ve Facebook girişi; Firestore users/{uid} profili.
 import { fb } from './fb.js';
 
 export const cleanNick = (s) => String(s ?? '').trim().split(/\s+/).join(' ').slice(0, 16);
+
+/** Hesaptaki ilk ad (Ayşe Nur Yılmaz → Ayşe). */
+const firstName = (u, pid) => ((pid && u.providerData.find((d) => d.providerId === pid)?.displayName) || u.displayName || u.providerData[0]?.displayName || '').trim().split(/\s+/)[0] ?? '';
 
 class AuthState {
   constructor() { this.user = null; this.profile = null; this.listeners = new Set(); this.started = false; }
@@ -9,6 +12,9 @@ class AuthState {
   emit() { for (const f of this.listeners) f(this); }
   get uid() { return this.user?.uid ?? null; }
   get name() { return this.profile?.name ?? 'Oyuncu'; }
+  get isGuest() { return this.user?.isAnonymous ?? true; }
+  /** Google / Facebook profil fotoğrafı: yalnız bu tarayıcıda, sahibine gösterilir (profile yazılmaz). */
+  get photo() { return this.isGuest ? null : (localStorage.getItem(`foto-${this.uid}`) ?? this.user?.photoURL ?? null); }
 
   /** Firebase oturumunu dinle (sayfa yenilense de misafir hesabı korunur). */
   async start() {
@@ -16,8 +22,8 @@ class AuthState {
     const { A, auth } = await fb();
     await new Promise((res) => {
       A.onAuthStateChanged(auth, async (u) => {
-        this.user = u;
-        this.profile = u ? await this.loadProfile(u) : null;
+        const p = u ? await this.loadProfile(u) : null;
+        this.user = u; this.profile = p;
         this.emit(); res();
       });
     });
@@ -30,7 +36,8 @@ class AuthState {
       const s = await F.getDoc(ref);
       if (s.exists()) return s.data();
     } catch { /* yeni */ }
-    const p = { name: this.pendingNick ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 10000, level: 1,
+    const first = u.isAnonymous ? '' : cleanNick(firstName(u));
+    const p = { name: this.pendingNick ?? (first || null) ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 10000, level: 1,
       provider: u.isAnonymous ? 'guest' : (u.providerData[0]?.providerId ?? 'other') };
     try { await F.setDoc(ref, p); } catch { /* kural reddi: yine de yerelde kullan */ }
     return p;
@@ -47,10 +54,51 @@ class AuthState {
     this.emit();
   }
 
-  async rename(uid, name) {
+  /**
+   * Google ya da Facebook. Misafir hesabı varsa ona bağlanır (çipler kaybolmaz); o hesap zaten varsa ona geçilir.
+   * Açılır pencere tıklamayla aynı anda açılmalı: Firebase sayfa açılışında yüklenmiş olur (start).
+   */
+  async signInWith(kind) {
+    const { A, auth } = await fb();
+    const P = kind === 'facebook' ? A.FacebookAuthProvider : A.GoogleAuthProvider;
+    const provider = new P();
+    if (kind === 'google') provider.setCustomParameters({ prompt: 'select_account' });
+    this.pendingNick = null;
+    let r, wasGuest = false;
+    const cur = auth.currentUser;
+    if (cur?.isAnonymous) {
+      wasGuest = true;
+      try { r = await A.linkWithPopup(cur, provider); } catch (e) {
+        const cred = e.code === 'auth/credential-already-in-use' ? P.credentialFromError(e) : null;
+        if (!cred) throw e;
+        r = await A.signInWithCredential(auth, cred); wasGuest = false;
+      }
+    } else r = await A.signInWithPopup(auth, provider);
+    const u = r.user;
+    for (let i = 0; i < 50 && !(this.profile && this.user?.uid === u.uid); i++) await new Promise((x) => setTimeout(x, 100));
+    this.user = u;
+    await this.savePhoto(kind, u, P.credentialFromResult(r)?.accessToken);
+    // misafirken bağlandı ya da profil hâlâ misafir adıyla: hesabın ilk adını yaz
+    const name = cleanNick(firstName(u, `${kind}.com`));
+    if (name && (wasGuest || this.profile?.provider === 'guest')) await this.rename(u.uid, name, `${kind}.com`);
+    this.emit();
+  }
+
+  async savePhoto(kind, u, token) {
+    let url = u.providerData.find((d) => d.providerId === `${kind}.com`)?.photoURL ?? u.photoURL;
+    if (kind === 'facebook' && token) {
+      try {   // Facebook'un sabit adresi jetonsuz boş resim verir; gerçek adresi sor
+        const j = await (await fetch(`https://graph.facebook.com/me/picture?redirect=0&width=160&height=160&access_token=${encodeURIComponent(token)}`)).json();
+        if (j?.data?.url && !j.data.is_silhouette) url = j.data.url;
+      } catch { /* adı ve baş harfi kalır */ }
+    }
+    if (url) localStorage.setItem(`foto-${u.uid}`, url);
+  }
+
+  async rename(uid, name, provider = this.profile?.provider ?? 'guest') {
     const { F, fs } = await fb();
-    await F.setDoc(F.doc(fs, 'users', uid), { name, provider: this.profile?.provider ?? 'guest' }, { merge: true });
-    if (this.profile) this.profile.name = name;
+    await F.setDoc(F.doc(fs, 'users', uid), { name, provider }, { merge: true });
+    if (this.profile) { this.profile.name = name; this.profile.provider = provider; }
   }
 
   async signOut() { const { A, auth } = await fb(); await A.signOut(auth); }

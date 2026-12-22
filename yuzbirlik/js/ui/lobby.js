@@ -46,7 +46,7 @@ export class Lobby {
     this.root.innerHTML = `<div class="tbg dim35"></div><div class="lcontent">
       <div class="lhead"><div><div class="brand">YÜZBİRLİK</div><div class="brandsub">Okey · 101 · Batak</div></div><div class="sp"></div>
         <div class="chips glass">${icon('circle.hexagongrid.circle.fill', 16, 'style="color:var(--gold)"')}<b>${p.chips.toLocaleString('tr-TR')}</b></div>
-        <button class="pcbtn" data-act="nick:" title="Takma adı değiştir">${playerCard({ name: p.name, detail: p.guest ? 'Misafir' : `Seviye ${p.level}`, initials: p.name.slice(0, 1), hue: seatHue(p.name), level: p.level })}</button></div>
+        <button class="pcbtn" data-act="nick:" title="Ad ve giriş">${playerCard({ name: p.name, detail: p.guest ? 'Misafir' : `Seviye ${p.level}`, initials: p.name.slice(0, 1), hue: seatHue(p.name), level: p.level, photo: p.photo })}</button></div>
       <div class="lcards">
         ${modeCard({ title: 'Okey', subtitle: 'Klasik · 4 kişi · 14 taş', detail: 'Perleri diz, 15. taşı at, bitir. 20 puandan geri sayım.', tiles: [tile(0, 7), tile(2, 7), tile(3, 7)], mode: 'classic' })}
         ${modeCard({ title: '101 Okey', subtitle: '101 ile aç · 7 el', detail: '101 sayı ya da 5 çiftle aç, masaya işle, en düşük puan kazanır.', tiles: [tile(1, 10), tile(1, 11), tile(1, 12)], highlight: true, mode: 'okey101' })}

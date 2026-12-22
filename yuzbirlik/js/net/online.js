@@ -2,6 +2,8 @@
 import { fb } from './fb.js';
 import { Auth } from './auth.js';
 
+// Kural sürümü: motor değişince artar; farklı kurallı istemciler aynı masaya düşmez (iOS rulesVersion ile aynı).
+const RULES_VERSION = '-v2';
 const key = (i) => `s${i}`;
 const empty = () => ({ uid: null, name: 'Boş', level: 1, bot: false, online: false });
 const botNames = ['Deniz', 'Ece', 'Kaan', 'Zeynep', 'Arda', 'Elif', 'Emre', 'Derin', 'Can', 'Nil'];
@@ -35,12 +37,12 @@ export class OnlineSession {
       const { D, db } = await fb();
       this.D = D; this.db = db;
       if (!this.uid) throw new Error('giriş yok');
-      const lobby = D.ref(db, `lobby/${this.mode}`);
+      const lobby = D.ref(db, `lobby/${this.mode}${RULES_VERSION}`);
       const snap = await D.get(D.query(lobby, D.limitToFirst(10)));
       const ids = []; snap.forEach((c) => { ids.push(c.key); });
       for (const id of ids) {
         if (await this.tryJoin(id)) { await this.attach(); return; }
-        try { await D.remove(D.ref(db, `lobby/${this.mode}/${id}`)); } catch { /* başkasının */ }
+        try { await D.remove(D.ref(db, `lobby/${this.mode}${RULES_VERSION}/${id}`)); } catch { /* başkasının */ }
       }
       await this.create();
       await this.attach();
@@ -78,7 +80,7 @@ export class OnlineSession {
     this.seed = seed;
     await D.set(ref, { mode: this.mode, status: 'waiting', seed: String(seed), created: D.serverTimestamp(),
       seats: { [key(0)]: this.me() }, members: { [this.uid]: 0 } });
-    await D.set(D.ref(db, `lobby/${this.mode}/${ref.key}`), { created: D.serverTimestamp() });
+    await D.set(D.ref(db, `lobby/${this.mode}${RULES_VERSION}/${ref.key}`), { created: D.serverTimestamp() });
     this.tableId = ref.key; this.mySeat = 0;
   }
 
@@ -118,7 +120,7 @@ export class OnlineSession {
         t.status = 'playing';
         return t;
       }, { applyLocally: false });
-      await D.remove(D.ref(db, `lobby/${this.mode}/${this.tableId}`));
+      await D.remove(D.ref(db, `lobby/${this.mode}${RULES_VERSION}/${this.tableId}`));
     } catch (e) { console.warn('başlatma', e); }
   }
 
@@ -186,7 +188,7 @@ export class OnlineSession {
       D.set(D.ref(db, `${base}/seats/${key(this.mySeat)}/online`), false).catch(() => {});
       if (this.state === 'waiting') {
         if (this.seats.filter((s) => s.uid && !s.bot).length <= 1) {
-          D.remove(D.ref(db, `lobby/${this.mode}/${this.tableId}`)).catch(() => {});
+          D.remove(D.ref(db, `lobby/${this.mode}${RULES_VERSION}/${this.tableId}`)).catch(() => {});
           D.set(D.ref(db, `${base}/status`), 'done').catch(() => {});
         }
         D.remove(D.ref(db, `${base}/seats/${key(this.mySeat)}`)).catch(() => {});

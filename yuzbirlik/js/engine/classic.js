@@ -52,6 +52,7 @@ export class ClassicGame {
   canShowIndicator(p) {
     const it = this.indicatorTile;
     return p === this.current && !this.hadTurn[p] && this.shownIndicator === null &&
+      (this.phase === 'draw' || (this.phase === 'discard' && p === Seats.next(this.dealer))) &&
       this.hands[p].some((t) => t.color === it.color && t.number === it.number);
   }
 
@@ -59,6 +60,10 @@ export class ClassicGame {
     if (!this.canShowIndicator(p)) return;
     this.shownIndicator = p;
     for (let q = 0; q < 4; q++) if (q !== p) this.scores[q] -= 1;
+    if (this.scores.some((s) => s <= 0)) {   // gösterge de oyunu bitirebilir
+      this.result = { winner: null, byOkey: false, byPairs: false, deltas: [0, 1, 2, 3].map((q) => (q === p ? 0 : -1)), finishTile: null };
+      this.phase = 'gameOver';
+    }
   }
 
   drawFromDeck(p) {
@@ -136,5 +141,5 @@ export class ClassicGame {
 
   nextHand() { if (this.phase === 'handOver') this.startHand(); }
 
-  get leader() { return argMax([0, 1, 2, 3], (i) => this.scores[i]); }
+  get leader() { return argMax([0, 1, 2, 3], (i) => this.scores[i] * 4 - ((i + this.rotation) % 4)); }
 }

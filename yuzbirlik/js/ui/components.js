@@ -4,18 +4,18 @@ import { flatImageName, faceTitle } from '../engine/core.js';
 
 export const tileImg = (name, w, extra = '') => `<img class="tile" src="${img(name)}" style="width:${w}px" draggable="false" alt="" ${extra}>`;
 
-export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 30, size = 40 }) {
+export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 30, size = 40, photo = null }) {
   const elapsed = (Date.now() - turnStart) / 1000;
   const ring = active ? `<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21.5" pathLength="100"
       style="animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s"/></svg>` : '';
   return `<div class="avatar" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
-    <span style="font-size:${size * 0.42}px">${esc(initials)}</span>${ring}
+    <span style="font-size:${size * 0.42}px">${esc(initials)}</span>${photo ? `<img class="photo" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${ring}
     <b class="lvl">${level}</b></div>`;
 }
 
-export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), attrs = '' }) {
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), attrs = '', photo = null }) {
   return `<div class="pcard glass ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
-    ${avatar({ initials, hue, level, active, turnStart })}
+    ${avatar({ initials, hue, level, active, turnStart, photo })}
     <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
     ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div></div>`;
 }

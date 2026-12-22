@@ -55,6 +55,8 @@ export const Melds = {
     const cols = new Set(faces.map((f) => f.color));
     if (tiles.length <= 4 && nums.size === 1 && cols.size === faces.length) {
       const n = faces[0].number;
+      // tek taş + iki okey hem grup hem seri olabilir: değeri büyük olan (5+okey+okey = 5-6-7)
+      if (faces.length === 1 && tiles.length === 3 && n < 12) return { kind: 'run', points: 3 * n + 3, lo: n, hi: n + 2 };
       return { kind: 'group', points: n * tiles.length, lo: n, hi: n };
     }
     if (!(cols.size === 1 && nums.size === faces.length)) return null;

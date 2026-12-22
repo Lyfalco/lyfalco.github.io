@@ -61,6 +61,7 @@ img { -webkit-user-drag: none; }
 .pbadge { margin-top: 2px; font-size: 9px; font-weight: 800; color: var(--ink); padding: 1px 6px; border-radius: 99px; background: var(--goldgrad); white-space: nowrap; }
 .avatar { position: relative; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .avatar span { font-weight: 800; color: #fff; }
+.avatar .photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .avatar .lvl { position: absolute; right: -4px; bottom: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
   background: var(--goldgrad); color: var(--ink); font-size: 9px; font-weight: 800; display: grid; place-items: center; }
 .avatar .ring { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); transform: rotate(-90deg); overflow: visible; }
@@ -304,7 +305,7 @@ img { -webkit-user-drag: none; }
 .brand.big { font-size: 34px; }
 .ltiles { display: flex; margin-top: 14px; }
 .ltiles .ltile { margin-right: -14px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
-.lgpanel { width: 320px; padding: 24px; border-radius: 24px; display: flex; flex-direction: column; gap: 12px; }
+.lgpanel { width: 320px; padding: 22px 24px; border-radius: 24px; display: flex; flex-direction: column; gap: 11px; }
 .lgtitle { font-size: 17px; font-weight: 800; text-align: center; }
 .nick { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(0, 0, 0, .35);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); color: var(--gold); }
@@ -315,6 +316,14 @@ img { -webkit-user-drag: none; }
   font: inherit; font-size: 15px; font-weight: 800; color: #2a1a06; background: linear-gradient(180deg, #f9dc96, #d9a441); }
 .gold-btn:disabled { opacity: .45; cursor: default; }
 .gold-btn:active:not(:disabled) { transform: scale(.97); }
+.lgor { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, .45); }
+.lgor i { flex: 1; height: 1px; background: rgba(255, 255, 255, .15); }
+.lgsoc { display: flex; gap: 8px; }
+.soc { flex: 1; height: 38px; border: 0; border-radius: 19px; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; }
+.soc.g { background: #fff; color: #1f1f1f; }
+.soc.f { background: #1877f2; color: #fff; }
+.soc:disabled { opacity: .5; cursor: default; }
+.soc:active:not(:disabled) { transform: scale(.97); }
 .lglink { background: none; border: 0; color: rgba(255, 255, 255, .6); font: inherit; font-size: 11.5px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .lgerr { font-size: 11px; font-weight: 600; color: orange; text-align: center; min-height: 0; }
 .lgnote { font-size: 10px; color: rgba(255, 255, 255, .5); text-align: center; }

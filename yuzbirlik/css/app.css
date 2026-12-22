@@ -545,3 +545,8 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .edge-light .b { display: none; } .edge-light .ring { opacity: .85; stroke-width: 2.4; } }
 /* Taş At: atılacak taş düğmede */
 .gtile { width: 18px; display: block; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+/* okeyin üstüne bırakarak bitirme */
+.console .okzone { display: flex; align-items: center; border-radius: 13px; transition: box-shadow .2s, background .2s; }
+.okzone.fin { border-radius: 11px; box-shadow: 0 0 0 1.5px var(--gold), 0 0 14px rgba(247, 204, 117, .55); background: rgba(247, 204, 117, .1); }
+.okzone.fin.hot { box-shadow: 0 0 0 2.5px var(--gold), 0 0 26px var(--gold); background: rgba(247, 204, 117, .3); }
+.cok.okzone.fin { padding: 2px 4px 4px; }

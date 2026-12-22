@@ -211,9 +211,11 @@ export class Table101 extends TableBase {
   }
 
   // pere sürükleyerek işleme
+  // -1: okeyin üstü; elde tek taş kaldıysa oraya bırakmak da eli bitirir
+  get lastTile() { const g = this.game; return this.myTurn && g.phase === 'play' && g.opened[0] !== null && this.hand.length === 1 && !g.mustUseTaken; }
   zones() { return this.meldRects; }
-  zoneAccepts(t, id) { return this.targets(t).has(id); }
-  dropZone(t, id) { this.selected = null; this.perform({ t: 'add', id: t.id, meld: id }); }
+  zoneAccepts(t, id) { return id === -1 ? this.lastTile : this.targets(t).has(id); }
+  dropZone(t, id) { this.selected = null; if (id === -1) { this.discard(t, true); return; } this.perform({ t: 'add', id: t.id, meld: id }); }
   zoneHover(id) { this.hoverMeld = id; this.renderLayer(); }
   dragTile(t) { this.dragging = t; this.renderLayer(); }
 
@@ -284,6 +286,7 @@ export class Table101 extends TableBase {
     // per çerçeveleri (sürükleyerek işleme hedefleri)
     const rects = {};
     for (const el of this.layer.querySelectorAll('[data-meld]')) rects[el.dataset.meld] = stageRect(el);
+    const ok = this.layer.querySelector('[data-okey]'); if (ok) rects['-1'] = stageRect(ok);
     this.meldRects = rects;
     if (this.rack) this.rack.props.dropZones = rects;
   }
@@ -300,7 +303,7 @@ export class Table101 extends TableBase {
   consoleHTML() {
     const g = this.game, canDraw = this.myTurn && g.phase === 'draw';
     return `<div class="cok"><span>GÖSTERGE</span>${tileImg(flatImageName(g.indicatorTile), 19)}</div>
-      <div class="cok gold"><span>OKEY</span>${okeyTile(g.ctx.okey, 25)}</div>
+      <div class="cok gold okzone ${this.lastTile ? 'fin' : ''} ${this.hoverMeld === -1 ? 'hot' : ''}" data-okey><span>${this.lastTile ? 'BİTİR' : 'OKEY'}</span>${okeyTile(g.ctx.okey, 25)}</div>
       <div class="cdeck ${canDraw ? 'lit' : ''}" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, width: 27, active: canDraw })}<b>${g.deckCount}</b></div>`;
   }
 
@@ -357,6 +360,7 @@ export class Table101 extends TableBase {
     else if (g.phase === 'draw') text = 'Sıra sende · desteden ya da soldan çek';
     else if (g.mustUseTaken) text = g.opened[0] === null ? 'Aldığın taşla aç ya da geri koy' : 'Aldığın taşı kullan ya da geri koy';
     else if (g.opened[0] === null) { const p = this.openingPoints; text = p ? `${p} ile açabilirsin!` : 'Bir taş seç ve at'; }
+    else if (this.lastTile) text = "Son taş! · Bitir'e bas ya da okeyin üstüne bırak";
     else if (this.highlightTiles().size) text = 'Altın noktalı taşları masaya işleyebilirsin';
     else text = 'Bir taş seç ve at';
     return `<div class="pill101 ${warn ? 'warn' : ''}" style="top:${this.pillY ?? 0}px">${this.rackChip()}${statusPill(text, this.myTurn)}</div>`;
@@ -393,7 +397,7 @@ export class Table101 extends TableBase {
     }
     if (g.canReturnTaken && this.myTurn) left = gameButton({ title: 'Geri Koy', ic: 'arrow.uturn.backward', act: 'giveBack' }) + left;
     left += sortControl();
-    s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: !op && lc === 0,
+    s += gameButton({ title: this.lastTile ? 'Bitir' : 'Taş At', ic: 'arrow.up.forward', primary: !op && lc === 0,
       enabled: this.myTurn && g.phase === 'play' && this.discardTile !== null && !g.mustUseTaken, act: 'discard', tile: this.discardTile });
     return `<div class="acts2"><div class="acts">${left}</div><div class="acts">${s}</div></div>`;
   }

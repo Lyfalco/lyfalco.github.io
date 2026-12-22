@@ -3,7 +3,7 @@ import { ClassicGame } from '../engine/classic.js';
 import { applyClassic } from '../engine/moves.js';
 import { playClassic } from '../engine/bots.js';
 import { Melds, faceTitle, flatImageName } from '../engine/core.js';
-import { SEATS, Sound, RACK } from './base.js';
+import { SEATS, Sound, RACK, stageRect } from './base.js';
 import { TableBase, chipText } from './table-base.js';
 import { playerCard, discardSlot, deckStack, okeyTile, consoleColumn, consoleDivider, tileImg, gameButton, sortControl,
   statusPill, roundIcon, resultSheet } from './components.js';
@@ -95,9 +95,21 @@ export class ClassicTable extends TableBase {
 
   finish() {
     const opts = this.game.finishingTiles(0);
-    const t = opts.find((x) => x.id === this.selected) ?? opts[0];
+    const sel = this.selected !== null ? this.selectedTile : null;
+    const t = sel && this.game.canFinish(0, sel) ? sel : opts[0];
     if (!t) { this.say('Bu elle henüz bitiremezsin'); return; }
     this.perform({ t: 'finish', id: t.id });
+  }
+
+  // taşı gösterge/okey üstüne bırakarak bitirme (masadaki gibi)
+  zones() { return this.okeyRect ? { '-1': this.okeyRect } : {}; }
+  zoneAccepts() { return this.myTurn && this.game.phase === 'discard'; }
+  zoneHover(id) { this.okeyHover = id !== null; this.renderLayer(); }
+  dragTile(t) { this.dragging = t; this.renderLayer(); }
+  dropZone(t) {
+    this.selected = null;
+    if (this.game.canFinish(0, t)) this.perform({ t: 'finish', id: t.id });
+    else this.say('Bu taşla el bitmiyor');
   }
 
   showIndicator() {
@@ -150,11 +162,12 @@ export class ClassicTable extends TableBase {
     const g = this.game, w = this.w, h = this.h;
     const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
     const canDraw = this.myTurn && g.phase === 'draw';
+    const fin = this.canFinish, drop = this.dragging && fin && g.canFinish(0, this.dragging);
     const cons = `<div class="console glass">${consoleColumn('DESTE',
       `<div class="pt4" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, width: 34, active: canDraw })}</div>`, `${g.deckCount} taş`)}
-      ${consoleDivider(58)}${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 30, 'style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"'),
+      ${consoleDivider(58)}<div class="okzone ${fin ? 'fin' : ''} ${this.okeyHover && drop ? 'hot' : ''}" data-okey>${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 30, 'style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"'),
         faceTitle(g.indicatorTile))}
-      ${consoleDivider(58)}${consoleColumn('OKEY', okeyTile(g.ctx.okey, 30), `<span class="gold">${faceTitle(g.ctx.okey)}</span>`, true)}</div>`;
+      ${consoleDivider(58)}${consoleColumn('OKEY', okeyTile(g.ctx.okey, 30), `<span class="gold">${fin ? 'Bırak, bitir' : faceTitle(g.ctx.okey)}</span>`, true)}</div></div>`;
     this.layer.innerHTML = [
       pos(w * 0.5, h * 0.10, this.player(2, false)),
       pos(w * 0.045, h * 0.35, this.player(3, true)),
@@ -168,6 +181,8 @@ export class ClassicTable extends TableBase {
         <div class="tinfo glass"><b class="gold">OKEY</b><i></i><span>El ${g.handNumber}</span><i></i><span>${this.opts.len} puandan</span>${this.opts.stake ? `<i></i><span class="gold">${chipText(this.opts.stake)} çip</span>` : ''}</div>
         <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${roundIcon('gearshape.fill', 'gear')}</div>`,
     ].join('');
+    this.okeyRect = stageRect(this.layer.querySelector('[data-okey]'));
+    if (this.rack) this.rack.props.dropZones = this.zones();
   }
 
   statusPill(warn = null) {
@@ -175,7 +190,7 @@ export class ClassicTable extends TableBase {
     let text;
     if (warn) text = warn;
     else if (g.phase === 'draw' && this.myTurn) text = 'Sıra sende · desteden ya da soldan çek';
-    else if (g.phase === 'discard' && this.myTurn) text = this.canFinish ? "Bitirebilirsin! · taşını seç, Bitir'e bas" : 'Bir taş seç ve at (ya da yukarı sürükle)';
+    else if (g.phase === 'discard' && this.myTurn) text = this.canFinish ? "Bitirebilirsin! · Bitir'e bas ya da taşı okeyin üstüne bırak" : 'Bir taş seç ve at (ya da yukarı sürükle)';
     else text = `${this.seat(g.current).name} oynuyor…`;
     const y = this.h - 2 - this.rw * RACK.resH / RACK.resW - 6 - 12.5;
     return `<div class="pill101 ${warn ? 'warn' : ''}" style="top:${y}px">${statusPill(text, this.myTurn)}</div>`;

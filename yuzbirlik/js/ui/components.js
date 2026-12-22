@@ -18,7 +18,7 @@ export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 
 export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false, bare = false, size = 40, badgeHTML = null }) {
   // bare: masada kutusuz oyuncu (avatar, ad, puan); seviye rozeti yalnız lobide
   return `<div class="pcard ${bare ? 'bare' : 'glass'} ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
-    ${say ? `<div class="saybub ${below ? 'below' : ''}">${esc(say)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo, size })}
+    ${say ? `<div class="saybub ${below ? 'below' : ''} ${EMOJI[say] ? 'emo' : ''}">${emojiImg(say, 34)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo, size })}
     <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
     ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div>${badgeHTML ?? ''}</div>`;
 }
@@ -121,12 +121,15 @@ export function resultSheet({ title, subtitle, rows, columns, button, history = 
         ${r.tags.length ? `<span class="rtags">${r.tags.map((t) => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>
         <span class="rtiles">${tiles(r.groups)}</span><span class="rv">${esc(r.hand)}</span><span class="rg">${esc(r.total)}</span></div>`).join('')}</div>`;
   return `<div class="overlay result"><div class="dim"></div><div class="rsheet glass strong">
-    <div class="rtitle">${esc(title)}</div>${subtitle || chips ? '<div class="rline">' : ''}${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
+    <div class="rtitle">${/(kazandın|bitirdin)!$/.test(title) ? `<img class="emo3d" src="${img('emoji_kupa')}" style="width:30px;height:30px" alt="Kupa" draggable="false">` : ''}${esc(title)}</div>${subtitle || chips ? '<div class="rline">' : ''}${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
     ${chips ? `<div class="rchips">${icon('circle.hexagongrid.circle.fill', 15)}<span>${esc(chips)}</span></div>` : ''}${subtitle || chips ? '</div>' : ''}${body}
     <div class="rbtns">${history.length ? gameButton({ title: showHistory ? 'Bu el' : 'Bütün eller', ic: 'square.on.square', act: 'histToggle' }) : ''}
       ${gameButton({ title: button, ic: 'arrow.right', primary: true, act: 'resultNext' })}</div></div></div>`;
 }
 
+/** Mesajlardaki emojiler: Fluent 3D (iPhone ve webde aynı görünür). */
+export const EMOJI = { '😀': ['gulen', 'Gülen yüz'], '👏': ['alkis', 'Alkış'], '😅': ['terli', 'Terleyen yüz'], '🔥': ['ates', 'Ateş'] };
+export const emojiImg = (t, w) => (EMOJI[t] ? `<img class="emo3d" src="${img(`emoji_${EMOJI[t][0]}`)}" style="width:${w}px;height:${w}px" alt="${EMOJI[t][1]}" draggable="false">` : esc(t));
 export const SAYS = ['Selam!', 'Kolay gelsin', 'Güzel el!', 'Hadi ama…', 'Bravo!', 'Şans işte', 'Teşekkürler', 'Görüşürüz', '😀', '👏', '😅', '🔥'];
 
 /** Masa penceresi (mesaj, menü, kurallar, atılan taşlar, çıkış onayı). */

@@ -524,3 +524,7 @@ img { -webkit-user-drag: none; }
 .mt { overflow: hidden; }
 .acts2 { display: flex; align-items: flex-end; gap: 6px; }
 .acts2 .acts { width: 104px; }
+/* 3D emoji */
+.emo3d { display: inline-block; vertical-align: middle; }
+.saybub.emo { padding: 5px 8px; line-height: 0; }
+.rtitle .emo3d { margin-right: 8px; margin-top: -5px; }

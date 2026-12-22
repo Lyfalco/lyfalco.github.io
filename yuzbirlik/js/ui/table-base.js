@@ -4,7 +4,7 @@ import { Fullscreen } from './fullscreen.js';
 import { CONTENT, STAGE, rackWidth, rackWidth101, ACTS101, img, toStage, Sound, haptic, SEATS, seatHue, FELTS, felt } from './base.js';
 import { encodeMove, decodeMove } from '../engine/moves.js';
 import { RackView, RackLayout } from './rack.js';
-import { toast, confirmCard, gameButton, panel, SAYS, RULES_TEXT } from './components.js';
+import { toast, confirmCard, gameButton, panel, SAYS, emojiImg, RULES_TEXT } from './components.js';
 import { flatImageName } from '../engine/core.js';
 import { icon } from './base.js';
 import { Wallet } from '../net/wallet.js';
@@ -165,7 +165,7 @@ export class TableBase {
 
   panelHTML() {
     switch (this.panelName) {
-      case 'chat': return panel('Mesaj gönder', `<div class="saygrid">${SAYS.map((t, i) => `<button data-act="say" data-i="${i}" class="${i >= 8 ? 'emo' : ''}">${t}</button>`).join('')}</div>`);
+      case 'chat': return panel('Mesaj gönder', `<div class="saygrid">${SAYS.map((t, i) => `<button data-act="say" data-i="${i}" class="${i >= 8 ? 'emo' : ''}">${emojiImg(t, 26)}</button>`).join('')}</div>`);
       case 'gear': return panel('Masa', `<div class="mlist">
           ${gameButton({ title: Sound.musicOn ? 'Müzik: açık' : 'Müzik: kapalı', ic: Sound.musicOn ? 'music.note' : 'music.note.slash', act: 'music' })}
           ${gameButton({ title: Sound.effectsOn ? 'Ses: açık' : 'Ses: kapalı', ic: Sound.effectsOn ? 'speaker.wave.2.fill' : 'speaker.slash.fill', act: 'effects' })}

@@ -44,17 +44,28 @@ class WalletState {
   async flush() {
     const p = this.read();
     if (!configured() || !Auth.uid || !Auth.profile || this.busy || !(p.chips || p.games || p.wins)) return;
-    this.busy = true;
+    this.busy = true; Auth.holdProfile = true;
+    const uid = Auth.uid, k = this.k;
     try {
       const { F, fs } = await fb();
-      const step = Math.min(p.chips, 20000);   // kural: tek yazışta en çok +20.000
-      const v = { chips: Math.max(0, this.base('chips', 10000) + step), games: this.base('games') + p.games, wins: this.base('wins') + p.wins };
-      await F.updateDoc(F.doc(fs, 'users', Auth.uid), { ...v, chipAt: F.serverTimestamp() });
-      Object.assign(Auth.profile, v);
-      const now = this.read();
-      this.save({ chips: now.chips - step, games: now.games - p.games, wins: now.wins - p.wins });
-    } catch { /* kural ya da bağlantı: sonra yeniden denenir */ } finally { this.busy = false; }
+      const step = Math.min(p.chips, 20000), games = Math.min(p.games, 50), wins = Math.min(p.wins, games);   // kural sınırları
+      const ref = F.doc(fs, 'users', uid);
+      // sunucudaki güncel bakiyenin üstüne işlenir: iki cihaz birbirini ezmez
+      const v = await F.runTransaction(fs, async (t) => {
+        const d = (await t.get(ref)).data();
+        const n = { chips: Math.max(0, d.chips + step), games: (d.games ?? 0) + games, wins: (d.wins ?? 0) + wins };
+        t.update(ref, { ...n, chipAt: F.serverTimestamp() });
+        return n;
+      });
+      const now = JSON.parse(localStorage.getItem(k));
+      localStorage.setItem(k, JSON.stringify({ chips: now.chips - step, games: now.games - games, wins: now.wins - wins }));
+      if (Auth.uid === uid) Auth.applyProfile(v);
+    } catch { /* kural (8 sn) ya da bağlantı: sonra yeniden denenir */ } finally {
+      this.busy = false; Auth.holdProfile = false;
+      const h = Auth.heldProfile; Auth.heldProfile = null;
+      if (h && Auth.uid === uid) Auth.applyProfile(h);
+    }
   }
 }
 export const Wallet = new WalletState();
-setInterval(() => Wallet.flush(), 15000);
+setInterval(() => Wallet.flush(), 9000);

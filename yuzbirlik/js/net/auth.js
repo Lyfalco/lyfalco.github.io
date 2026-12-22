@@ -24,9 +24,32 @@ class AuthState {
       A.onAuthStateChanged(auth, async (u) => {
         const p = u ? await this.loadProfile(u) : null;
         this.user = u; this.profile = p;
+        this.watchProfile(u);
         this.emit(); res();
       });
     });
+  }
+
+  /** Ana hesabı canlı dinle: başka cihazda değişen çip hemen burada da görünür. */
+  async watchProfile(u) {
+    this.unwatch?.(); this.unwatch = null;
+    if (!u) return;
+    const { F, fs } = await fb();
+    if (this.user?.uid !== u.uid) return;
+    this.unwatch?.();
+    this.unwatch = F.onSnapshot(F.doc(fs, 'users', u.uid), (s) => {
+      if (!s.exists() || s.metadata.hasPendingWrites || this.user?.uid !== u.uid) return;
+      if (this.holdProfile) { this.heldProfile = s.data(); return; }   // cüzdan yazarken bekle
+      this.applyProfile(s.data());
+    }, () => {});
+  }
+
+  applyProfile(d) {
+    const o = this.profile, same = o && ['name', 'chips', 'games', 'wins'].every((k) => (o[k] ?? 0) === (d[k] ?? 0));
+    this.profile = { ...o, ...d };
+    if (!same) this.emit();
+    // ekrandaki çip göstergesi (lobi, masalar) yerinde güncellenir
+    if (!same) import('./wallet.js').then(({ Wallet }) => { for (const b of document.querySelectorAll('.chips > b')) b.textContent = Wallet.chips.toLocaleString('tr-TR'); });
   }
 
   async loadProfile(u) {

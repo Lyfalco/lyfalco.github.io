@@ -389,6 +389,13 @@ export class Table101 extends TableBase {
     return `<div class="acts">${s}</div>`;
   }
 
+  /** El sonu tablosu: kalan taşlar renk renk, okey en sonda. */
+  handByColor(p) {
+    const m = new Map();
+    for (const t of this.sortedLeftovers(this.game.hands[p])) { const c = this.game.ctx.face(t)?.color ?? 9; if (!m.has(c)) m.set(c, []); m.get(c).push(t); }
+    return [...m.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  }
+
   resultHTML() {
     const g = this.game;
     if (!(g.phase === 'handOver' || g.phase === 'matchOver')) return this.bigTable ? this.bigTableHTML() : '';
@@ -397,11 +404,12 @@ export class Table101 extends TableBase {
     if (g.phase === 'matchOver') title = g.leader === 0 ? 'Maçı kazandın!' : `${this.seat(g.leader).name} maçı kazandı`;
     else if (r?.winner == null) title = g.deckCount ? 'El iptal' : 'Deste bitti';
     else title = r.winner === 0 ? 'Eli bitirdin!' : `${this.seat(r.winner).name} bitirdi`;
-    return resultSheet({ title, subtitle: r?.notes.length ? r.notes.join(' · ') : 'Düşük puan iyidir',
-      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, tiles: this.sortedLeftovers(g.hands[p]),
+    const notes = (r?.notes ?? []).filter((n) => n !== title);
+    return resultSheet({ title, subtitle: notes.length ? notes.join(' · ') : 'Düşük puan iyidir',
+      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, groups: this.handByColor(p),
         tags: g.reasons(p), hand: r ? `${r.points[p]}` : '—', total: `${g.totals[p]}` })),
       history: g.history, names: [0, 1, 2, 3].map((p) => this.seat(p).name), showHistory: this.showHistory, histTitle: 'Yazılan', chips: this.chipsLine(),
-      columns: ['Bu el', 'Toplam'], button: g.phase === 'matchOver' ? 'Lobiye dön' : 'Sonraki el' });
+      columns: ['Bu el', 'Toplam'], ctx: g.ctx, button: g.phase === 'matchOver' ? 'Lobiye dön' : 'Sonraki el' });
   }
 }
 

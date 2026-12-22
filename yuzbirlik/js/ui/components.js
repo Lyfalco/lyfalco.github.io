@@ -99,19 +99,28 @@ export function confirmCard(a) {
       <div class="cbtns">${gameButton({ title: 'Vazgeç', ic: 'xmark', act: 'askCancel' })}${gameButton({ title: a.confirm, ic: 'arrow.up.forward', primary: true, act: 'askConfirm' })}</div></div></div></div>`;
 }
 
-/** El sonu tablosu. rows: { name, me, win, tiles, tags, hand, total }; history: [[4 sayı]]; chips: "+2.000 çip" gibi ya da null. */
-export function resultSheet({ title, subtitle, rows, columns, button, history = [], names = [], showHistory = false, chips = null, histTitle = '' }) {
-  const small = (t) => `<img src="${img(flatImageName(t))}" draggable="false" alt="">`;
+/** El sonu tablosu. rows: { name, me, win, groups (perler, sonra artanlar), tags, hand, total }; ctx: OkeyContext; finish: bitiş taşı; history: [[4 sayı]]; chips: "+2.000 çip" gibi ya da null. */
+export function resultSheet({ title, subtitle, rows, columns, button, history = [], names = [], showHistory = false, chips = null, histTitle = '', ctx, finish = null }) {
+  // Okey altın çerçeve ve "OKEY" etiketiyle belli olur; taşlar satıra sığan en büyük boyda (en çok 34).
+  const one = (name, w, okey) => `<i class="rtile ${okey ? 'okey' : ''}" style="--w:${w}px"><img src="${img(name)}" draggable="false" alt=""></i>`;
+  const tiles = (gs) => {
+    const n = gs.reduce((a, g) => a + g.length, 0);
+    if (!n) return '<em>elinde taş kalmadı</em>';
+    const gap = n > 16 ? 6 : 9, w = Math.min(34, (524 - gap * (gs.length - 1) - (n - gs.length)) / n);
+    return gs.map((g) => `<span style="margin-right:${gap}px">${g.map((t) => one(flatImageName(t), w, ctx.isWild(t))).join('')}</span>`).join('');
+  };
+  const legend = (label, name, gold) => `<span class="rleg">${label}${one(name, 20, gold)}</span>`;
+  const ok = ctx.okey;
   const body = showHistory
     ? `<div class="rhist"><div class="rhrow head"><span>${esc(histTitle)}</span>${names.map((n) => `<span>${esc(n)}</span>`).join('')}</div>
         <div class="rhbody">${history.map((h, i) => `<div class="rhrow"><span>${i + 1}. el</span>${h.map((v) => `<span>${v}</span>`).join('')}</div>`).join('')}</div></div>`
-    : `<div class="rrows"><div class="rrow head"><span></span><span></span><span></span><span>${esc(columns[0])}</span><span>${esc(columns[1])}</span></div>
-      ${rows.map((r) => `<div class="rrow ${r.me ? 'me' : ''} ${r.win ? 'win' : ''}"><span class="rn">${esc(r.name)}</span>
-        <span class="rtiles">${r.tiles.length ? r.tiles.map(small).join('') : '<em>elinde taş kalmadı</em>'}</span>
-        <span class="rtags">${r.tags.map((t) => `<b>${esc(t)}</b>`).join('')}</span><span class="rv">${esc(r.hand)}</span><span class="rg">${esc(r.total)}</span></div>`).join('')}</div>`;
+    : `<div class="rrows"><div class="rrow head"><span class="rlegs">${legend('Okey', `duz_${['kirmizi', 'sari', 'mavi', 'siyah'][ok.color]}-${ok.number}`, true)}${finish ? legend('Bitiş taşı', flatImageName(finish), ctx.isWild(finish)) : ''}</span><span>${esc(columns[0])}</span><span>${esc(columns[1])}</span></div>
+      ${rows.map((r) => `<div class="rrow ${r.me ? 'me' : ''} ${r.win ? 'win' : ''}"><span class="rwho"><span class="rn">${esc(r.name)}</span>
+        ${r.tags.length ? `<span class="rtags">${r.tags.map((t) => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>
+        <span class="rtiles">${tiles(r.groups)}</span><span class="rv">${esc(r.hand)}</span><span class="rg">${esc(r.total)}</span></div>`).join('')}</div>`;
   return `<div class="overlay result"><div class="dim"></div><div class="rsheet glass strong">
-    <div class="rtitle">${esc(title)}</div>${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
-    ${chips ? `<div class="rchips">${icon('circle.hexagongrid.circle.fill', 15)}<span>${esc(chips)}</span></div>` : ''}${body}
+    <div class="rtitle">${esc(title)}</div>${subtitle || chips ? '<div class="rline">' : ''}${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
+    ${chips ? `<div class="rchips">${icon('circle.hexagongrid.circle.fill', 15)}<span>${esc(chips)}</span></div>` : ''}${subtitle || chips ? '</div>' : ''}${body}
     <div class="rbtns">${history.length ? gameButton({ title: showHistory ? 'Bu el' : 'Bütün eller', ic: 'square.on.square', act: 'histToggle' }) : ''}
       ${gameButton({ title: button, ic: 'arrow.right', primary: true, act: 'resultNext' })}</div></div></div>`;
 }

@@ -193,8 +193,10 @@ export class ClassicTable extends TableBase {
 
   /** El sonunda taşlar: perler önce, artanlar sonra. */
   handForResult(p) {
-    const a = this.game.solver.best(this.game.hands[p], 'tiles');
-    return [...a.melds.flat(), ...this.sortedLeftovers(a.leftovers)];
+    const g = this.game;
+    if (g.result?.winner === p && g.result.byPairs) return g.solver.pairs(g.hands[p]).pairs;
+    const a = g.solver.best(g.hands[p], 'tiles');
+    return a.leftovers.length ? [...a.melds, this.sortedLeftovers(a.leftovers)] : a.melds;
   }
 
   resultHTML() {
@@ -209,10 +211,10 @@ export class ClassicTable extends TableBase {
     if (r?.byOkey) sub.push('okey atarak');
     if (r?.byPairs) sub.push('çiftle');
     return resultSheet({ title, subtitle: sub.length ? sub.join(' · ') : null,
-      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, tiles: this.handForResult(p),
+      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, groups: this.handForResult(p),
         tags: r?.winner === p ? ['Bitirdi', ...(r.byOkey ? ['Okeyle ×2'] : []), ...(r.byPairs ? ['Çiftle ×2'] : [])] : (g.shownIndicator === p ? ['Gösterge'] : []),
         hand: r && r.deltas[p] !== 0 ? `${r.deltas[p]}` : '—', total: `${g.scores[p]}` })),
       history: g.history, names: [0, 1, 2, 3].map((p) => this.seat(p).name), showHistory: this.showHistory, histTitle: 'Kalan puan', chips: this.chipsLine(),
-      columns: ['Bu el', 'Puan'], button: g.phase === 'gameOver' ? 'Lobiye dön' : 'Sonraki el' });
+      columns: ['Bu el', 'Puan'], ctx: g.ctx, finish: r?.finishTile, button: g.phase === 'gameOver' ? 'Lobiye dön' : 'Sonraki el' });
   }
 }

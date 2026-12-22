@@ -12,7 +12,7 @@ export const SPRITE = { w: 1.7, h: 2.5 };
 export const STAGE = { W: 956, H: 440, side: 62, bottom: 21, pad: 8 };
 export const CONTENT = { x: STAGE.side + STAGE.pad, w: STAGE.W - 2 * (STAGE.side + STAGE.pad), h: STAGE.H - STAGE.bottom };
 /** Screen.rackWidth */
-export const rackWidth = (w, h, extra) => Math.max(300, Math.min(w + extra * 2 - (84 + 104 + 2 * 10 + 6), h * 1.62));
+export const rackWidth = (w, h, extra) => Math.max(300, Math.min(w + extra * 2 - (64 + 104 + 2 * 10 + 6), h * 1.66));
 
 export function hsb(h, s, b) {
   const i = Math.floor(h * 6), f = h * 6 - i;
@@ -155,6 +155,15 @@ export function seatHue(name) {
   for (const ch of name) a = (a * 31 + ch.codePointAt(0)) % 997;
   return a / 997;
 }
+/** Masa çuhası rengi (iOS Felt ile aynı anahtar). */
+export const FELTS = [['zumrut', 'Zümrüt', '#17694d'], ['gece', 'Gece', '#1f4a80'], ['bordo', 'Bordo', '#7a2238'], ['antrasit', 'Antrasit', '#4b4f59']];
+export const felt = {
+  get id() { const v = localStorage.getItem('masaRengi'); return FELTS.some((f) => f[0] === v) ? v : 'zumrut'; },
+  set(id) { localStorage.setItem('masaRengi', id); this.apply(); },
+  apply() { document.documentElement.style.setProperty('--felt', `url("${new URL(`assets/art/cuha-${this.id}.jpg`, location.href)}")`); },
+};
+felt.apply();
+
 export const SEATS = [
   { name: 'Sen', initials: 'S', hue: 0.13, level: 18 },
   { name: 'Ayşe', initials: 'A', hue: 0.08, level: 9 },

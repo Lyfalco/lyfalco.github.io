@@ -6,7 +6,7 @@ import { Melds, faceTitle, flatImageName } from '../engine/core.js';
 import { SEATS, Sound, RACK } from './base.js';
 import { TableBase, chipText } from './table-base.js';
 import { playerCard, discardSlot, deckStack, okeyTile, consoleColumn, consoleDivider, tileImg, gameButton, sortControl,
-  statusPill, roundIcon, soundToggles, resultSheet } from './components.js';
+  statusPill, roundIcon, resultSheet } from './components.js';
 
 const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32));
 
@@ -135,7 +135,7 @@ export class ClassicTable extends TableBase {
   // ---- görünüm
   player(p, vertical) {
     const s = this.seat(p), g = this.game;
-    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: s.level, photo: s.photo, vertical,
+    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bare: true, size: vertical ? 46 : 36, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'discard'), badge: g.shownIndicator === p ? 'GÖSTERGE' : null, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }
@@ -151,22 +151,22 @@ export class ClassicTable extends TableBase {
     const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
     const canDraw = this.myTurn && g.phase === 'draw';
     const cons = `<div class="console glass">${consoleColumn('DESTE',
-      `<div class="pt4" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, active: canDraw })}</div>`, `${g.deckCount} taş`)}
-      ${consoleDivider()}${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 40, 'style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))"'),
+      `<div class="pt4" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, width: 34, active: canDraw })}</div>`, `${g.deckCount} taş`)}
+      ${consoleDivider(58)}${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 30, 'style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"'),
         faceTitle(g.indicatorTile))}
-      ${consoleDivider()}${consoleColumn('OKEY', okeyTile(g.ctx.okey), `<span class="gold">${faceTitle(g.ctx.okey)}</span>`, true)}</div>`;
+      ${consoleDivider(58)}${consoleColumn('OKEY', okeyTile(g.ctx.okey, 30), `<span class="gold">${faceTitle(g.ctx.okey)}</span>`, true)}</div>`;
     this.layer.innerHTML = [
-      pos(w * 0.5, h * 0.12, this.player(2, false)),
-      pos(w * 0.065, h * 0.36, this.player(3, true)),
-      pos(w * 0.935, h * 0.36, this.player(1, true)),
-      pos(w * 0.25, h * 0.215, this.discardHTML(2)),
-      pos(w * 0.75, h * 0.215, this.discardHTML(1)),
-      pos(w * 0.75, h * 0.455, this.discardHTML(0, 'data-drop="1"')),
-      pos(w * 0.25, h * 0.455, this.discardHTML(3, 'data-act="left" data-pull="left"')),
+      pos(w * 0.5, h * 0.10, this.player(2, false)),
+      pos(w * 0.045, h * 0.35, this.player(3, true)),
+      pos(w * 0.955, h * 0.35, this.player(1, true)),
+      pos(w * 0.225, h * 0.225, this.discardHTML(2)),
+      pos(w * 0.775, h * 0.225, this.discardHTML(1)),
+      pos(w * 0.775, h * 0.445, this.discardHTML(0, 'data-drop="1"')),
+      pos(w * 0.225, h * 0.445, this.discardHTML(3, 'data-act="left" data-pull="left"')),
       pos(w * 0.5, h * 0.335, cons),
       `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
         <div class="tinfo glass"><b class="gold">OKEY</b><i></i><span>El ${g.handNumber}</span><i></i><span>${this.opts.len} puandan</span>${this.opts.stake ? `<i></i><span class="gold">${chipText(this.opts.stake)} çip</span>` : ''}</div>
-        <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${soundToggles()}${roundIcon('gearshape.fill', 'gear')}</div>`,
+        <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${roundIcon('gearshape.fill', 'gear')}</div>`,
     ].join('');
   }
 

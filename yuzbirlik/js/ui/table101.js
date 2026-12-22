@@ -5,8 +5,7 @@ import { play101 } from '../engine/bots.js';
 import { Melds, flatImageName, imageName } from '../engine/core.js';
 import { SEATS, Sound, hsb, esc, RACK, stageRect, icon } from './base.js';
 import { TableBase, chipText } from './table-base.js';
-import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon,
-  soundToggles, resultSheet, infoChip, genitive } from './components.js';
+import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon, resultSheet, infoChip, genitive } from './components.js';
 import { faceTitle } from '../engine/core.js';
 
 const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32));
@@ -236,7 +235,7 @@ export class Table101 extends TableBase {
   player(p, vertical) {
     const s = this.seat(p), g = this.game, o = g.opened[p];
     const badge = o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n}`) : null;
-    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: s.level, photo: s.photo, vertical,
+    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bare: true, size: vertical ? 46 : 36, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badge, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }
@@ -253,19 +252,19 @@ export class Table101 extends TableBase {
     const rackTop = h - this.rw * RACK.resH / RACK.resW - 2;
     const pillY = rackTop - 17;
     this.pillY = pillY;
-    const boardTop = h * 0.115 + 26, boardBottom = pillY - 19;
+    const boardTop = h * 0.085 + 24, boardBottom = pillY - 19;
     this.layer.innerHTML = [
-      pos(w * 0.5, h * 0.115, this.player(2, false)),
-      pos(w * 0.065, h * 0.40, this.player(3, true)),
-      pos(w * 0.935, h * 0.40, this.player(1, true)),
-      pos(w * 0.17, h * 0.235, this.discardHTML(2)),
-      pos(w * 0.83, h * 0.235, this.discardHTML(1)),
-      pos(w * 0.83, h * 0.535, this.discardHTML(0, 'data-drop="1"')),
-      pos(w * 0.17, h * 0.535, this.discardHTML(3, 'data-act="left" data-pull="left"')),
-      pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w * 0.55, Math.max(120, boardBottom - boardTop))),
+      pos(w * 0.5, h * 0.085, this.player(2, false)),
+      pos(w * 0.045, h * 0.37, this.player(3, true)),
+      pos(w * 0.955, h * 0.37, this.player(1, true)),
+      pos(w * 0.135, h * 0.235, this.discardHTML(2)),
+      pos(w * 0.865, h * 0.235, this.discardHTML(1)),
+      pos(w * 0.865, h * 0.50, this.discardHTML(0, 'data-drop="1"')),
+      pos(w * 0.135, h * 0.50, this.discardHTML(3, 'data-act="left" data-pull="left"')),
+      pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w * 0.62, Math.max(120, boardBottom - boardTop))),
       `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
         <div class="tinfo glass"><b class="gold">101 OKEY</b><i></i><span>El ${g.handNumber}/${g.rules.hands}</span><i></i>${this.opts.stake ? `<span class="gold">${chipText(this.opts.stake)} çip</span>` : `<span>Açma ${g.rules.openPoints} · 5 çift</span>`}</div>
-        <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${soundToggles()}${roundIcon('gearshape.fill', 'gear')}</div>`,
+        <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${roundIcon('gearshape.fill', 'gear')}</div>`,
     ].join('');
     // per çerçeveleri (sürükleyerek işleme hedefleri)
     const rects = {};
@@ -285,7 +284,7 @@ export class Table101 extends TableBase {
     const headH = 34;
     const melds = this.orderedMelds();
     const areaW = width - 12, areaH = height - headH - 12 - 4;
-    const tw = fitTileWidth(melds.map((m) => m.tiles.length), areaW, areaH, 30);
+    const tw = fitTileWidth(melds.map((m) => m.tiles.length), areaW, areaH, 32);
     const body = melds.length === 0
       ? `<div class="bempty"><b>Henüz açan yok</b><span>${g.rules.openPoints} sayı ya da ${g.rules.openPairs} çiftle açan perlerini buraya indirir</span></div>`
       : `<div class="mflow" style="column-gap:${Math.max(4, tw * 0.3)}px">${melds.map((m) => this.meldHTML(m, targets.has(m.id), this.hoverMeld === m.id, tw)).join('')}</div>
@@ -337,8 +336,7 @@ export class Table101 extends TableBase {
     const label = (t, v, gold) => `<div class="blabel ${gold ? 'gold' : ''}"><div class="bl-t">${t}</div>${v != null ? `<div class="bl-v">${v}</div>` : ''}</div>`;
     return `<div class="bhead" style="height:${height}px">
       ${infoChip(deckStack({ count: g.deckCount, width: 22, active: canDraw }) + label(canDraw ? 'ÇEK' : 'DESTE', g.deckCount, canDraw), canDraw, 'data-act="deck" data-pull="deck"')}
-      ${infoChip(tileImg(flatImageName(g.indicatorTile), 23) + label('GÖSTERGE', null, false))}
-      ${infoChip(`<div style="width:27px;height:33px;display:grid;place-items:center">${okeyTile(g.ctx.okey, 23)}</div>` + label('OKEY', null, true))}
+      ${infoChip(`<span class="okpair">${tileImg(flatImageName(g.indicatorTile), 19)}<i>›</i>${okeyTile(g.ctx.okey, 19)}</span>` + `<div class="blabel gold"><div class="bl-t">OKEY</div><div class="bl-n">${faceTitle(g.ctx.okey)}</div></div>`)}
       <div class="sp"></div>${g.opened[0] === null ? this.openMeter() : ''}</div>`;
   }
 

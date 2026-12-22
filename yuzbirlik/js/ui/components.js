@@ -12,12 +12,13 @@ export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 
       style="${turnSeconds ? `animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s` : 'animation:none'}"/></svg>` : '';
   return `<div class="avatar" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
     <span style="font-size:${size * 0.42}px">${esc(initials)}</span>${photo ? `<img class="photo" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${ring}
-    <b class="lvl">${level}</b></div>`;
+    ${level != null ? `<b class="lvl">${level}</b>` : ''}</div>`;
 }
 
-export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false }) {
-  return `<div class="pcard glass ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
-    ${say ? `<div class="saybub ${below ? 'below' : ''}">${esc(say)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo })}
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false, bare = false, size = 40 }) {
+  // bare: masada kutusuz oyuncu (avatar, ad, puan); seviye rozeti yalnız lobide
+  return `<div class="pcard ${bare ? 'bare' : 'glass'} ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
+    ${say ? `<div class="saybub ${below ? 'below' : ''}">${esc(say)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo, size })}
     <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
     ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div></div>`;
 }
@@ -51,9 +52,7 @@ export function deckStack({ count, width = 40, active = false, badge = false }) 
 }
 
 export function okeyTile(face, width = 40) {
-  return `<div class="okeytile" style="width:${width * 1.8}px;height:${width * 1.8}px">
-    <div class="okeyhalo" style="width:${width * 1.8}px;height:${width * 1.8}px"></div>
-    ${tileImg(`duz_${['kirmizi', 'sari', 'mavi', 'siyah'][face.color]}-${face.number}`, width, 'style="filter:drop-shadow(0 0 6px rgba(247,204,117,.8))"')}</div>`;
+  return `<div class="okeytile" style="width:${width}px">${tileImg(`duz_${['kirmizi', 'sari', 'mavi', 'siyah'][face.color]}-${face.number}`, width)}</div>`;
 }
 
 export function gameButton({ title, ic, primary = false, enabled = true, badge = null, act, extra = '' }) {
@@ -70,6 +69,7 @@ export function sortControl() {
 
 export const roundIcon = (name, act) => `<button class="roundicon glass" data-act="${act}">${icon(name, 13)}</button>`;
 
+/** Masada üst sağ: yalnız mesaj ve menü; ses, müzik, tam ekran ve masa rengi menüde. */
 export function soundToggles() {
   const fs = Fullscreen.supported ? `<button class="rtoggle" data-act="fullscreen" aria-label="${Fullscreen.on ? 'Tam ekrandan çık' : 'Tam ekran'}">${icon(Fullscreen.on ? 'arrow.down.right.and.arrow.up.left' : 'arrow.up.left.and.arrow.down.right', 14)}</button>` : '';
   return `<div class="toggles">${fs}

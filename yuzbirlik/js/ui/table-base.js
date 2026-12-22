@@ -1,7 +1,7 @@
 // İki masanın ortak iskeleti: zemin, alt sıra (oyuncu · ıstaka · düğmeler), ortadan/soldan sürükleyerek çekme
 // (TablePull.swift), bildirim, onay, ses düğmeleri, botların zamanlaması.
 import { Fullscreen } from './fullscreen.js';
-import { CONTENT, STAGE, rackWidth, img, toStage, Sound, haptic, SEATS, seatHue } from './base.js';
+import { CONTENT, STAGE, rackWidth, img, toStage, Sound, haptic, SEATS, seatHue, FELTS, felt } from './base.js';
 import { encodeMove, decodeMove } from '../engine/moves.js';
 import { RackView, RackLayout } from './rack.js';
 import { toast, confirmCard, gameButton, panel, SAYS, RULES_TEXT } from './components.js';
@@ -168,9 +168,11 @@ export class TableBase {
       case 'gear': return panel('Masa', `<div class="mlist">
           ${gameButton({ title: Sound.musicOn ? 'Müzik: açık' : 'Müzik: kapalı', ic: Sound.musicOn ? 'music.note' : 'music.note.slash', act: 'music' })}
           ${gameButton({ title: Sound.effectsOn ? 'Ses: açık' : 'Ses: kapalı', ic: Sound.effectsOn ? 'speaker.wave.2.fill' : 'speaker.slash.fill', act: 'effects' })}
+          ${Fullscreen.supported ? gameButton({ title: Fullscreen.on ? 'Tam ekrandan çık' : 'Tam ekran', ic: Fullscreen.on ? 'arrow.down.right.and.arrow.up.left' : 'arrow.up.left.and.arrow.down.right', act: 'fullscreen' }) : ''}
           ${this.online ? gameButton({ title: this.muted ? 'Mesajlar: kapalı' : 'Mesajlar: açık', ic: 'bubble.left.fill', act: 'mute' }) : ''}
           ${gameButton({ title: 'Kurallar', ic: 'info.circle.fill', act: 'rules' })}
-          ${gameButton({ title: 'Masadan çık', ic: 'chevron.left', act: 'back' })}</div>`);
+          ${gameButton({ title: 'Masadan çık', ic: 'chevron.left', act: 'back' })}</div>
+          <div class="felts"><span>Masa rengi</span>${FELTS.map(([id, name, c]) => `<button data-act="felt" data-id="${id}" class="${felt.id === id ? 'on' : ''}" style="--c:${c}" aria-label="${name}"></button>`).join('')}</div>`);
       case 'rules': return panel('Kurallar', `<ul class="mrules">${RULES_TEXT[this.modeName].map((t) => `<li>${t}</li>`).join('')}</ul>`, 'wide');
       case 'pile': return panel(this.pileOf === 0 ? 'Attığın taşlar' : `${this.seat(this.pileOf).name}: attığı taşlar`,
         `<div class="mpile">${this.game.discards[this.pileOf].slice().reverse().map((t) => `<img src="${img(flatImageName(t))}" alt="" draggable="false">`).join('')}</div><div class="mnote">En son atılan başta</div>`, 'wide');
@@ -192,6 +194,7 @@ export class TableBase {
       case 'pile': this.pileOf = Number(el.dataset.p); this.panelName = 'pile'; this.render(); return true;
       case 'histToggle': this.showHistory = !this.showHistory; this.render(); return true;
       case 'fullscreen': Fullscreen.toggle(); return true;
+      case 'felt': felt.set(el.dataset.id); this.render(); return true;
       case 'music': Sound.toggleMusic(); return true;
       case 'effects': Sound.toggleEffects(); return true;
       case 'sortSeries': this.autoArrange(false); this.render(); return true;
@@ -316,11 +319,11 @@ export class TableBase {
   async fly(f) {
     if (!f || f.p === 0 || this.stopped || document.hidden) return;
     const me = this.spot(`[data-seat="${f.p}"] .avatar`);
-    if (f.kind === 'draw') await this.ghost(f.name, this.spot('[data-act="deck"]'), me, { w0: 38, w1: 24, fadeOut: true });
-    else if (f.kind === 'take') await this.ghost(f.name, this.spot(`[data-disc="${(f.p + 3) % 4}"]`), me, { w0: 42, w1: 26, fadeOut: true });
+    if (f.kind === 'draw') await this.ghost(f.name, this.spot('[data-act="deck"]'), me, { w0: 32, w1: 22, fadeOut: true });
+    else if (f.kind === 'take') await this.ghost(f.name, this.spot(`[data-disc="${(f.p + 3) % 4}"]`), me, { w0: 34, w1: 24, fadeOut: true });
     else if (f.kind === 'discard') {
       this.landing = this.landing ?? new Set(); this.landing.add(f.p); this.renderLayer();
-      await this.ghost(f.name, me, this.spot(`[data-disc="${f.p}"]`), { w0: 24, w1: 42 });
+      await this.ghost(f.name, me, this.spot(`[data-disc="${f.p}"]`), { w0: 22, w1: 34 });
       this.landing.delete(f.p); if (!this.stopped) this.render();
     } else if (f.kind === 'add') {
       const to = this.spot(`[data-meld="${f.meld}"]`);

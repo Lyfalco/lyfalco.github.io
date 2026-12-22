@@ -49,6 +49,7 @@ const P = {
   'person.fill': '<circle cx="12" cy="8" r="4" fill="currentColor" stroke="none"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor" stroke="none"/>',
   'arrow.right.circle.fill': '<circle cx="12" cy="12" r="9.5"/><path d="M8 12h8M13 8l4 4-4 4"/>',
   'arrow.up.left.and.arrow.down.right': '<path d="M4 10V4h6M4 4l6 6M20 14v6h-6M20 20l-6-6"/>',
+  'arrow.down.right.and.arrow.up.left': '<path d="M10 4v6H4M10 10L4 4M14 20v-6h6M14 14l6 6"/>',
   'globe': '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/>',
   'lock.fill': '<rect x="4.5" y="10.5" width="15" height="11" rx="2" fill="currentColor" stroke="none"/><path d="M8 10.5V7a4 4 0 018 0v3.5"/>',
   'suit.spade.fill': '<path d="M12 2C9 6 3 9 3 13.5A4.5 4.5 0 0011 16c-.3 2.4-1.4 4.4-3 6h8c-1.6-1.6-2.7-3.6-3-6a4.5 4.5 0 008-2.5C21 9 15 6 12 2z" fill="currentColor" stroke="none"/>',

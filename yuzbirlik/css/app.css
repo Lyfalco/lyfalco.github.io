@@ -10,7 +10,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #06150f; touch-action: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body { font-family: var(--round); color: #fff; }
-#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; --bx: 0px; --by: 0px; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 img { -webkit-user-drag: none; }
 .gold { color: var(--gold) !important; }
@@ -18,7 +18,7 @@ img { -webkit-user-drag: none; }
 .ic { display: block; flex: none; }
 
 /* zemin */
-.tbg { position: absolute; inset: 0; z-index: 0; background: url(../assets/art/masa.jpg) center / cover; }
+.tbg { position: absolute; inset: calc(-1 * var(--by)) calc(-1 * var(--bx)); z-index: 0; background: url(../assets/art/masa.jpg) center / cover; }
 .tbg::after { content: ""; position: absolute; inset: 0;
   background: radial-gradient(circle at center, transparent 120px, rgba(0, 0, 0, .28) 620px); }
 .tbg.dim35::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .35); z-index: 1; }

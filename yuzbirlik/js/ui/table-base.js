@@ -1,5 +1,6 @@
 // İki masanın ortak iskeleti: zemin, alt sıra (oyuncu · ıstaka · düğmeler), ortadan/soldan sürükleyerek çekme
 // (TablePull.swift), bildirim, onay, ses düğmeleri, botların zamanlaması.
+import { Fullscreen } from './fullscreen.js';
 import { CONTENT, STAGE, rackWidth, img, toStage, Sound, haptic, SEATS, seatHue } from './base.js';
 import { encodeMove, decodeMove } from '../engine/moves.js';
 import { RackView, RackLayout } from './rack.js';
@@ -118,6 +119,7 @@ export class TableBase {
   commonAct(name) {
     switch (name) {
       case 'back': this.exit(); return true;
+      case 'fullscreen': Fullscreen.toggle(); return true;
       case 'music': Sound.toggleMusic(); return true;
       case 'effects': Sound.toggleEffects(); return true;
       case 'sortSeries': this.autoArrange(false); this.render(); return true;

@@ -5,6 +5,7 @@ import { ClassicTable } from './ui/classic.js';
 import { Table101 } from './ui/table101.js';
 import { Login } from './ui/login.js';
 import { OnlineWait } from './ui/online-wait.js';
+import { Fullscreen } from './ui/fullscreen.js';
 import { Auth } from './net/auth.js';
 import { configured } from './net/config.js';
 
@@ -19,6 +20,9 @@ function fit() {
   stageInfo.scale = s; stageInfo.rotated = rotated;
   stage.style.width = `${STAGE.W}px`; stage.style.height = `${STAGE.H}px`;
   const sw = STAGE.W * s, sh = STAGE.H * s;
+  // zemin ve karartma sahnenin dışına, ekranın kenarına kadar uzar (kenarda siyah şerit kalmaz)
+  stage.style.setProperty('--bx', `${Math.ceil((W - sw) / 2 / s) + 1}px`);
+  stage.style.setProperty('--by', `${Math.ceil((H - sh) / 2 / s) + 1}px`);
   if (rotated) {
     stage.style.transform = `translate(${(vw + sh) / 2}px,${(vh - sw) / 2}px) rotate(90deg) scale(${s})`;
   } else {
@@ -60,10 +64,12 @@ function showLogin() {
   });
 }
 function showLobby() {
+  Fullscreen.exit();   // oyundan çıkınca pencereye dön
   lobby = new Lobby(stage, play, profile, online ? playOnline : null);
   lobby.onNickChange = () => { lobby.destroy(); lobby = null; showLogin(); };
 }
 function play(mode) {
+  Fullscreen.enter();   // ilk iş: tarayıcı yalnız tıklama anında izin verir
   lobby?.destroy(); lobby = null;
   Sound.unlock();
   const back = () => showLobby();
@@ -71,6 +77,7 @@ function play(mode) {
   else new Table101(stage, back);
 }
 function playOnline(mode) {
+  Fullscreen.enter();
   lobby?.destroy(); lobby = null;
   Sound.unlock();
   const back = () => showLobby();

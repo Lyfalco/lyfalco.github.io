@@ -1,5 +1,6 @@
 // Components.swift / ClassicTable.swift parçalarının web karşılığı (HTML dizgisi üretir).
 import { img, icon, esc, hsb, Sound } from './base.js';
+import { Fullscreen } from './fullscreen.js';
 import { flatImageName, faceTitle } from '../engine/core.js';
 
 export const tileImg = (name, w, extra = '') => `<img class="tile" src="${img(name)}" style="width:${w}px" draggable="false" alt="" ${extra}>`;
@@ -69,7 +70,8 @@ export function sortControl() {
 export const roundIcon = (name, act) => `<button class="roundicon glass" data-act="${act}">${icon(name, 13)}</button>`;
 
 export function soundToggles() {
-  return `<div class="toggles">
+  const fs = Fullscreen.supported ? `<button class="rtoggle" data-act="fullscreen" aria-label="${Fullscreen.on ? 'Tam ekrandan çık' : 'Tam ekran'}">${icon(Fullscreen.on ? 'arrow.down.right.and.arrow.up.left' : 'arrow.up.left.and.arrow.down.right', 14)}</button>` : '';
+  return `<div class="toggles">${fs}
     <button class="rtoggle" data-act="music" aria-label="${Sound.musicOn ? 'Müziği kapat' : 'Müziği aç'}">${icon(Sound.musicOn ? 'music.note' : 'music.note.slash', 15)}</button>
     <button class="rtoggle" data-act="effects" aria-label="${Sound.effectsOn ? 'Sesi kapat' : 'Sesi aç'}">${icon(Sound.effectsOn ? 'speaker.wave.2.fill' : 'speaker.slash.fill', 15)}</button></div>`;
 }

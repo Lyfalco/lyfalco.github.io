@@ -286,7 +286,7 @@ export class Game101 {
     // elden bitme: tek turda açıp bitirdi ve başka kimse açmamıştı
     const direct = this.openedThisTurn && !this.opened.some((o, i) => i !== w && o);
     const pen = this.rules.penalty;
-    const r = { winner: w, byOkey, direct, points: [0, 0, 0, 0], notes: [] };
+    const r = { winner: w, byOkey, direct, points: [0, 0, 0, 0], notes: [], finishTile: last };
     const mult = (byOkey ? 2 : 1) * (byPairs ? 2 : 1);
     for (let p = 0; p < 4; p++) {
       if (p === w) { r.points[p] = direct ? -2 * pen * (byOkey ? 2 : 1) : -pen * mult; continue; }

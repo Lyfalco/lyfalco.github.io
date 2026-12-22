@@ -99,17 +99,19 @@ export function confirmCard(a) {
       <div class="cbtns">${gameButton({ title: 'Vazgeç', ic: 'xmark', act: 'askCancel' })}${gameButton({ title: a.confirm, ic: 'arrow.up.forward', primary: true, act: 'askConfirm' })}</div></div></div></div>`;
 }
 
+/** Yatık taş. Okey altın çerçeve ve "OKEY" etiketiyle belli olur (Swift FlatTile). */
+export const flatTile = (name, w, okey, style = '') => `<i class="rtile ${okey ? 'okey' : ''}" style="--w:${w}px;${style}"><img src="${img(name)}" draggable="false" alt=""></i>`;
+
 /** El sonu tablosu. rows: { name, me, win, groups (perler, sonra artanlar), tags, hand, total }; ctx: OkeyContext; finish: bitiş taşı; history: [[4 sayı]]; chips: "+2.000 çip" gibi ya da null. */
 export function resultSheet({ title, subtitle, rows, columns, button, history = [], names = [], showHistory = false, chips = null, histTitle = '', ctx, finish = null }) {
-  // Okey altın çerçeve ve "OKEY" etiketiyle belli olur; taşlar satıra sığan en büyük boyda (en çok 34).
-  const one = (name, w, okey) => `<i class="rtile ${okey ? 'okey' : ''}" style="--w:${w}px"><img src="${img(name)}" draggable="false" alt=""></i>`;
+  // Taşlar satıra sığan en büyük boyda (en çok 34).
   const tiles = (gs) => {
     const n = gs.reduce((a, g) => a + g.length, 0);
     if (!n) return '<em>elinde taş kalmadı</em>';
     const gap = n > 16 ? 6 : 9, w = Math.min(34, (524 - gap * (gs.length - 1) - (n - gs.length)) / n);
-    return gs.map((g) => `<span style="margin-right:${gap}px">${g.map((t) => one(flatImageName(t), w, ctx.isWild(t))).join('')}</span>`).join('');
+    return gs.map((g) => `<span style="margin-right:${gap}px">${g.map((t) => flatTile(flatImageName(t), w, ctx.isWild(t))).join('')}</span>`).join('');
   };
-  const legend = (label, name, gold) => `<span class="rleg">${label}${one(name, 20, gold)}</span>`;
+  const legend = (label, name, gold) => `<span class="rleg">${label}${flatTile(name, 20, gold)}</span>`;
   const ok = ctx.okey;
   const body = showHistory
     ? `<div class="rhist"><div class="rhrow head"><span>${esc(histTitle)}</span>${names.map((n) => `<span>${esc(n)}</span>`).join('')}</div>

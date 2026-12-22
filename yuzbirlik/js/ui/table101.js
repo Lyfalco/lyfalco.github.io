@@ -5,7 +5,7 @@ import { play101 } from '../engine/bots.js';
 import { Melds, flatImageName, imageName } from '../engine/core.js';
 import { SEATS, Sound, hsb, esc, RACK, stageRect, icon } from './base.js';
 import { TableBase, chipText } from './table-base.js';
-import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon, resultSheet, infoChip, genitive } from './components.js';
+import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon, resultSheet, infoChip, genitive, flatTile } from './components.js';
 import { faceTitle } from '../engine/core.js';
 
 const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32));
@@ -303,7 +303,7 @@ export class Table101 extends TableBase {
     const b = Math.max(10, Math.min(15, tw * 0.5));
     return `<div class="meld ${target ? 'target' : ''} ${hot ? 'hot' : ''}" data-act="meld" data-meld="${m.id}"
       style="border-radius:${Math.max(4, tw * 0.2)}px;--own:${hsb(hue, 0.55, 0.85)}">${this.ownerBadge(m.owner, b)}
-      ${m.tiles.map((t) => `<img src="assets/art/${flatImageName(t)}.png" style="width:${tw}px;margin-right:${-tw * 0.06}px" draggable="false" alt="">`).join('')}</div>`;
+      ${m.tiles.map((t) => flatTile(flatImageName(t), tw, this.game.ctx.isWild(t), `margin-right:${-tw * 0.06}px`)).join('')}</div>`;
   }
 
   openLabel(p) { const o = this.game.opened[p]; return o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n} AÇTI`) : 'AÇMADI'; }
@@ -389,8 +389,9 @@ export class Table101 extends TableBase {
     return `<div class="acts">${s}</div>`;
   }
 
-  /** El sonu tablosu: kalan taşlar renk renk, okey en sonda. */
-  handByColor(p) {
+  /** El sonu tablosu: bitirenin açtığı perler; ötekilerin kalan taşları renk renk, okey en sonda. */
+  resultGroups(p) {
+    if (this.game.result?.winner === p) return this.game.table.filter((m) => m.owner === p).map((m) => m.tiles);
     const m = new Map();
     for (const t of this.sortedLeftovers(this.game.hands[p])) { const c = this.game.ctx.face(t)?.color ?? 9; if (!m.has(c)) m.set(c, []); m.get(c).push(t); }
     return [...m.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
@@ -406,10 +407,10 @@ export class Table101 extends TableBase {
     else title = r.winner === 0 ? 'Eli bitirdin!' : `${this.seat(r.winner).name} bitirdi`;
     const notes = (r?.notes ?? []).filter((n) => n !== title);
     return resultSheet({ title, subtitle: notes.length ? notes.join(' · ') : 'Düşük puan iyidir',
-      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, groups: this.handByColor(p),
+      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, groups: this.resultGroups(p),
         tags: g.reasons(p), hand: r ? `${r.points[p]}` : '—', total: `${g.totals[p]}` })),
       history: g.history, names: [0, 1, 2, 3].map((p) => this.seat(p).name), showHistory: this.showHistory, histTitle: 'Yazılan', chips: this.chipsLine(),
-      columns: ['Bu el', 'Toplam'], ctx: g.ctx, button: g.phase === 'matchOver' ? 'Lobiye dön' : 'Sonraki el' });
+      columns: ['Bu el', 'Toplam'], ctx: g.ctx, finish: r?.finishTile, button: g.phase === 'matchOver' ? 'Lobiye dön' : 'Sonraki el' });
   }
 }
 

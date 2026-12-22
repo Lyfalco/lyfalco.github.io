@@ -239,7 +239,7 @@ img { -webkit-user-drag: none; }
 .meld { position: relative; display: flex; padding: 2px; border-radius: 5px; background: rgba(0, 0, 0, .22); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--own, #fff) 55%, transparent), 0 1px 2px rgba(0, 0, 0, .25);
   flex: none; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s, background .2s; cursor: pointer; }
 .meld img { display: block; }
-.meld img:last-child { margin-right: 0 !important; }
+.meld .rtile:last-child { margin-right: 0 !important; }
 .meld.target { background: rgba(247, 204, 117, .28); box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 10px rgba(247, 204, 117, .75); transform: scale(1.04); }
 .meld.hot { box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 16px var(--gold); transform: scale(1.14); }
 
@@ -390,6 +390,7 @@ img { -webkit-user-drag: none; }
 .rtiles > span:last-child { margin-right: 0 !important; }
 .rtile { position: relative; display: block; width: var(--w); font-style: normal; }
 .rtile img { display: block; width: 100%; }
+.rtile.okey { z-index: 1; }
 .rtile.okey::before { content: ""; position: absolute; inset: 0; border: max(1.5px, calc(var(--w) * .075)) solid rgb(237, 158, 20); border-radius: calc(var(--w) * .16); }
 .rtile.okey::after { content: "OKEY"; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--w) * .36); line-height: calc(var(--w) * .37); text-align: center; background: rgb(250, 189, 56); color: #000;
   font-size: calc(var(--w) * .26); font-weight: 900; border-radius: 0 0 calc(var(--w) * .16) calc(var(--w) * .16); }

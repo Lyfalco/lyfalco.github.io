@@ -15,12 +15,12 @@ export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 
     ${level != null ? `<b class="lvl">${level}</b>` : ''}</div>`;
 }
 
-export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false, bare = false, size = 40 }) {
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false, bare = false, size = 40, badgeHTML = null }) {
   // bare: masada kutusuz oyuncu (avatar, ad, puan); seviye rozeti yalnız lobide
   return `<div class="pcard ${bare ? 'bare' : 'glass'} ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
     ${say ? `<div class="saybub ${below ? 'below' : ''}">${esc(say)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo, size })}
     <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
-    ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div></div>`;
+    ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div>${badgeHTML ?? ''}</div>`;
 }
 
 export function discardSlot({ tile, count, active = false, attrs = '', pile = null }) {
@@ -81,8 +81,8 @@ export function statusPill(text, mine) {
   return `<div class="spill ${mine ? 'mine' : ''}">${icon(mine ? 'hand.tap.fill' : 'hourglass', 12)}<span>${esc(text)}</span></div>`;
 }
 
-export function toast(text, warning = false) {
-  return `<div class="toast glass strong">${icon(warning ? 'exclamationmark.triangle.fill' : 'info.circle.fill', 14, `style="color:${warning ? 'orange' : 'var(--gold)'}"`)}<span>${esc(text)}</span></div>`;
+export function toast(text, warning = false, lead = null) {
+  return `<div class="toast glass strong">${lead ?? icon(warning ? 'exclamationmark.triangle.fill' : 'info.circle.fill', 14, `style="color:${warning ? 'orange' : 'var(--gold)'}"`)}<span>${esc(text)}</span></div>`;
 }
 
 export function consoleColumn(title, content, footer, gold = false) {

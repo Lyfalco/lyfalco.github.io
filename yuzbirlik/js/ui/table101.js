@@ -5,8 +5,9 @@ import { play101 } from '../engine/bots.js';
 import { Melds, flatImageName, imageName } from '../engine/core.js';
 import { SEATS, Sound, hsb, esc, RACK, stageRect, icon } from './base.js';
 import { TableBase, chipText } from './table-base.js';
-import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon, resultSheet, infoChip, genitive, flatTile } from './components.js';
+import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon, resultSheet, genitive, flatTile } from './components.js';
 import { faceTitle } from '../engine/core.js';
+import { BOARD, boardHTML, openBadge, openFan } from './board101.js';
 
 const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n + BigInt(Math.floor(Math.random() * 2 ** 32));
 
@@ -50,8 +51,14 @@ export class Table101 extends TableBase {
   announce(p, wasOpen) {
     if (p === 0) return;
     const o = this.game.opened[p];
-    if (!wasOpen && o) this.say(o.pairs ? `${this.seat(p).name} ${o.n} çiftle açtı` : `${this.seat(p).name} ${o.n} ile açtı`);
+    if (!wasOpen && o) this.sayOpen(p);
     if (this.game.lastEvent) this.say(`${this.seat(p).name}: ${this.game.lastEvent}`, true);
+  }
+
+  /** Açış duyurusu: yelpaze + "ÇİFT AÇTI · 6 çift". */
+  sayOpen(p) {
+    const o = this.game.opened[p]; if (!o) return;
+    this.say(p === 0 ? (o.pairs ? `${o.n} çiftle açtın` : `${o.n} ile açtın`) : (o.pairs ? `${this.seat(p).name} çift açtı · ${o.n} çift` : `${this.seat(p).name} seri açtı · ${o.n}`), false, openFan(o, true));
   }
 
   planBot(g, p) { const c = g.copy(), out = []; play101(c, p, (m) => { const ok = apply101(c, m, p); if (ok) out.push(m); return ok; }); return out; }
@@ -118,14 +125,14 @@ export class Table101 extends TableBase {
       const sorted = o.melds.slice().sort((a, b) => pts(a) - pts(b));
       if (!(sorted.length > 1 && this.perform({ t: 'open', melds: sorted.slice(1).map(ids) }))) return;
     }
-    if (g.opened[0] && !g.opened[0].pairs) this.say(`${g.opened[0].n} ile açtın`);
+    this.sayOpen(0);
   }
 
   openPairs() {
     const pr = this.game.bestPairs(0);
     if (!pr) return;
     const n = Math.min(pr.length, Math.trunc((this.hand.length - 1) / 2));
-    if (this.perform({ t: 'openPairs', melds: pr.slice(0, n).map((p) => p.map((t) => t.id)) })) this.say(`${n} çiftle açtın`);
+    if (this.perform({ t: 'openPairs', melds: pr.slice(0, n).map((p) => p.map((t) => t.id)) })) this.sayOpen(0);
   }
 
   layAll() {
@@ -216,9 +223,9 @@ export class Table101 extends TableBase {
       case 'giveBack': this.perform({ t: 'giveBack' }); break;
       case 'discard': this.discard(); break;
       case 'meld': {
-        const t = this.selected !== null ? this.selectedTile : null;
+        const t = this.selectedTile;
         // elinde seçili taş varsa pere işle, yoksa masayı büyüt
-        if (!t || this.game.opened[0] === null) { this.bigTable = true; this.render(); return; }
+        if (!t || !this.targets(t).has(Number(el.dataset.meld))) { this.bigTable = true; this.render(); return; }
         this.perform({ t: 'add', id: t.id, meld: Number(el.dataset.meld) });
         break;
       }
@@ -234,9 +241,9 @@ export class Table101 extends TableBase {
   // ---- görünüm
   player(p, vertical) {
     const s = this.seat(p), g = this.game, o = g.opened[p];
-    const badge = o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n}`) : null;
+    const badge = o && p !== 0 ? openBadge(o) : null;   // senin rozetin ıstakanın üstünde
     return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bare: true, size: vertical ? 46 : 36, vertical,
-      active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badge, turnStart: this.turnStart, turnSeconds: this.turnLimit,
+      active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badgeHTML: badge, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }
 
@@ -250,18 +257,20 @@ export class Table101 extends TableBase {
     const g = this.game, w = this.w, h = this.h;
     const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
     const rackTop = h - this.rw * RACK.resH / RACK.resW - 2;
-    const pillY = rackTop - 17;
+    const pillY = rackTop - 10;
     this.pillY = pillY;
-    const boardTop = h * 0.085 + 24, boardBottom = pillY - 19;
+    // oyuncular ve atılan taşlar kenara yanaşır, orta masa genişler
+    const seatX = 24, discX = BOARD.side - 28;
+    const boardTop = h * 0.085 + 23, boardBottom = pillY - 15;
     this.layer.innerHTML = [
       pos(w * 0.5, h * 0.085, this.player(2, false)),
-      pos(w * 0.045, h * 0.37, this.player(3, true)),
-      pos(w * 0.955, h * 0.37, this.player(1, true)),
-      pos(w * 0.135, h * 0.235, this.discardHTML(2)),
-      pos(w * 0.865, h * 0.235, this.discardHTML(1)),
-      pos(w * 0.865, h * 0.50, this.discardHTML(0, 'data-drop="1"')),
-      pos(w * 0.135, h * 0.50, this.discardHTML(3, 'data-act="left" data-pull="left"')),
-      pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w * 0.62, Math.max(120, boardBottom - boardTop))),
+      pos(seatX, h * 0.37, this.player(3, true)),
+      pos(w - seatX, h * 0.37, this.player(1, true)),
+      pos(discX, h * 0.235, this.discardHTML(2)),
+      pos(w - discX, h * 0.235, this.discardHTML(1)),
+      pos(w - discX, h * 0.50, this.discardHTML(0, 'data-drop="1"')),
+      pos(discX, h * 0.50, this.discardHTML(3, 'data-act="left" data-pull="left"')),
+      pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w - 2 * BOARD.side, Math.max(120, boardBottom - boardTop))),
       `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
         <div class="tinfo glass"><b class="gold">101 OKEY</b><i></i><span>El ${g.handNumber}/${g.rules.hands}</span><i></i>${this.opts.stake ? `<span class="gold">${chipText(this.opts.stake)} çip</span>` : `<span>Açma ${g.rules.openPoints} · 5 çift</span>`}</div>
         <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${roundIcon('gearshape.fill', 'gear')}</div>`,
@@ -273,24 +282,20 @@ export class Table101 extends TableBase {
     if (this.rack) this.rack.props.dropZones = rects;
   }
 
-  /** Perler: karşı, sol, sağ, sen sırasıyla tek akışta. */
-  orderedMelds() { return [2, 3, 1, 0].flatMap((p) => this.game.table.filter((m) => m.owner === p)); }
-
   board(width, height) {
     const g = this.game;
-    const sel = this.selected !== null ? this.selectedTile : null;
-    const targets = this.dragging ? this.targets(this.dragging) : this.targets(sel);
+    const ghost = this.dragging ?? this.selectedTile;   // yeni çekilen taşın yeri de yanar
+    const targets = this.targets(ghost);
     if (this.ask?.meldId) targets.add(this.ask.meldId);
-    const headH = 34;
-    const melds = this.orderedMelds();
-    const areaW = width - 12, areaH = height - headH - 12 - 4;
-    const tw = fitTileWidth(melds.map((m) => m.tiles.length), areaW, areaH, 32);
-    const body = melds.length === 0
-      ? `<div class="bempty"><b>Henüz açan yok</b><span>${g.rules.openPoints} sayı ya da ${g.rules.openPairs} çiftle açan perlerini buraya indirir</span></div>`
-      : `<div class="mflow" style="column-gap:${Math.max(4, tw * 0.3)}px">${melds.map((m) => this.meldHTML(m, targets.has(m.id), this.hoverMeld === m.id, tw)).join('')}</div>
-         <span class="bexpand" data-act="bigTable">${icon('arrow.up.left.and.arrow.down.right', 9)}</span>`;
-    return `<div class="board glass strong" style="width:${width}px;height:${height}px">${this.boardHeader(headH)}
-      <div class="barea" data-act="bigTable" style="width:${areaW}px;height:${areaH}px">${body}</div></div>`;
+    return boardHTML({ game: g, width, height, seat: (p) => this.seat(p), targets, ghost: ghost ?? this.ask?.tile ?? null, hot: this.hoverMeld, consoleHTML: this.consoleHTML() });
+  }
+
+  /** Gösterge · okey · deste: iki masa bölmesinin arasında dikey. */
+  consoleHTML() {
+    const g = this.game, canDraw = this.myTurn && g.phase === 'draw';
+    return `<div class="cok"><span>GÖSTERGE</span>${tileImg(flatImageName(g.indicatorTile), 19)}</div>
+      <div class="cok gold"><span>OKEY</span>${okeyTile(g.ctx.okey, 25)}</div>
+      <div class="cdeck ${canDraw ? 'lit' : ''}" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, width: 27, active: canDraw })}<b>${g.deckCount}</b></div>`;
   }
 
   ownerBadge(p, size) {
@@ -330,22 +335,12 @@ export class Table101 extends TableBase {
       ${rows}</div></div>`;
   }
 
-  boardHeader(height) {
-    const g = this.game;
-    const canDraw = this.myTurn && g.phase === 'draw';
-    const label = (t, v, gold) => `<div class="blabel ${gold ? 'gold' : ''}"><div class="bl-t">${t}</div>${v != null ? `<div class="bl-v">${v}</div>` : ''}</div>`;
-    return `<div class="bhead" style="height:${height}px">
-      ${infoChip(deckStack({ count: g.deckCount, width: 22, active: canDraw }) + label(canDraw ? 'ÇEK' : 'DESTE', g.deckCount, canDraw), canDraw, 'data-act="deck" data-pull="deck"')}
-      ${infoChip(`<span class="okpair">${tileImg(flatImageName(g.indicatorTile), 19)}<i>›</i>${okeyTile(g.ctx.okey, 19)}</span>` + `<div class="blabel gold"><div class="bl-t">OKEY</div><div class="bl-n">${faceTitle(g.ctx.okey)}</div></div>`)}
-      <div class="sp"></div>${g.opened[0] === null ? this.openMeter() : ''}</div>`;
-  }
-
   openMeter() {
     const pts = this.progress.points, prs = this.progress.pairs;
     const need = this.game.rules.openPoints, needP = this.game.rules.openPairs;
     const meter = (title, value, frac, done) => `<div class="meter"><div class="mrow"><span class="bl-t">${title}</span><b class="${done ? 'gold' : ''}">${value}</b></div>
       <div class="mbar"><i class="${done ? 'done' : ''}" style="width:${50 * Math.min(1, Math.max(0.04, frac))}px"></i></div></div>`;
-    return `<div class="ometer">${meter('PER', `${pts}/${need}`, pts / need, pts >= need)}${meter('ÇİFT', `${prs}/${needP}`, prs / needP, prs >= needP)}</div>`;
+    return `<div class="ometer">${meter('SERİ', `${pts}/${need}`, pts / need, pts >= need)}${meter('ÇİFT', `${prs}/${needP}`, prs / needP, prs >= needP)}</div>`;
   }
 
   statusPill(warn = null) {
@@ -355,10 +350,17 @@ export class Table101 extends TableBase {
     else if (!this.myTurn) text = `${this.seat(g.current).name} oynuyor…`;
     else if (g.phase === 'draw') text = 'Sıra sende · desteden ya da soldan çek';
     else if (g.mustUseTaken) text = g.opened[0] === null ? 'Aldığın taşla aç ya da geri koy' : 'Aldığın taşı kullan ya da geri koy';
-    else if (g.opened[0] === null) { const p = this.openingPoints; text = p ? `${p} ile açabilirsin!` : 'Açmak için 101 ya da 5 çift gerekir · taş at'; }
+    else if (g.opened[0] === null) { const p = this.openingPoints; text = p ? `${p} ile açabilirsin!` : 'Bir taş seç ve at'; }
     else if (this.highlightTiles().size) text = 'Altın noktalı taşları masaya işleyebilirsin';
     else text = 'Bir taş seç ve at';
-    return `<div class="pill101 ${warn ? 'warn' : ''}" style="top:${this.pillY ?? 0}px">${statusPill(text, this.myTurn)}</div>`;
+    return `<div class="pill101 ${warn ? 'warn' : ''}" style="top:${this.pillY ?? 0}px">${this.rackChip()}${statusPill(text, this.myTurn)}</div>`;
+  }
+
+  /** Istakanın üstü: açmadan önce seri/çift ilerlemesi, açtıktan sonra nasıl açtığın. */
+  rackChip() {
+    const o = this.game.opened[0];
+    if (!o) return `<div class="rchip">${this.openMeter()}</div>`;
+    return `<div class="rchip me ${o.pairs ? 'pair' : ''}">${openFan(o)}<b>${o.pairs ? 'ÇİFT AÇTIN' : 'SERİ AÇTIN'}</b><u>${o.n}</u></div>`;
   }
 
   /** Anlık sayı: açmadan önce dizili perlerin toplamı, açtıktan sonra elde kalan ceza (iOS scoreCard). */
@@ -367,7 +369,7 @@ export class Table101 extends TableBase {
     const arr = this.arrangedPoints;
     const value = opened ? g.pendingPenalty(0) : arr;
     const good = !opened && arr >= need;
-    const sub = opened ? 'kalan taş cezası'
+    const sub = opened ? (g.opened[0].pairs ? 'ceza · çift ×2' : 'kalan taş cezası')
       : (good ? 'açabilirsin' : (this.progress.points > arr ? `dizersen ${this.progress.points}` : `101'e ${Math.max(0, need - arr)}`));
     return `<div class="scard ${good ? 'good' : ''} ${opened ? 'opened' : ''}"><span>${opened ? 'ELDE' : 'SAYIN'}</span><b>${value}</b><i>${sub}</i></div>`;
   }

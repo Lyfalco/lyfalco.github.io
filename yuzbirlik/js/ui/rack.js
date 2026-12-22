@@ -284,9 +284,12 @@ export class RackView {
     if (nh !== this.hover) { this.hover = nh; haptic(4); }
     const vis = { x: p.gx, y: p.gy - this.m.lift };
     const tile = this.props.tiles.get(d.id);
-    let z = null;
+    let z = null, best = Infinity;   // sık satırlarda en yakın per
     for (const [k, r] of Object.entries(this.props.dropZones ?? {})) {
-      if (inRect(vis, r, 10, 12) && this.props.zoneAccepts?.(tile, Number(k))) { z = Number(k); break; }
+      if (inRect(vis, r, 10, 12) && this.props.zoneAccepts?.(tile, Number(k))) {
+        const d2 = Math.hypot(Math.max(r.x - vis.x, 0, vis.x - r.x - r.w), Math.max(r.y - vis.y, 0, vis.y - r.y - r.h));
+        if (d2 < best) { best = d2; z = Number(k); }
+      }
     }
     if (z !== this.zone) { this.zone = z; this.cb.onZoneHover?.(z); }
     const dt = this.props.dropTarget;

@@ -98,7 +98,7 @@ export class TableBase {
     this.pillEl.innerHTML = this.statusPill(this.timeWarn());
     this.p0El.innerHTML = this.player(0, true);
     this.actEl.innerHTML = this.actions();
-    this.toastEl.innerHTML = this.toastMsg ? `<div class="toastpos" style="top:${this.h * this.toastY}px">${toast(this.toastMsg.text, this.toastMsg.warning)}</div>` : '';
+    this.toastEl.innerHTML = this.toastMsg ? `<div class="toastpos" style="top:${this.h * this.toastY}px">${toast(this.toastMsg.text, this.toastMsg.warning, this.toastMsg.lead)}</div>` : '';
     let over = this.resultHTML();
     if (this.ask) over += confirmCard(this.ask);
     over += this.panelHTML();
@@ -107,8 +107,8 @@ export class TableBase {
     this.renderPull();
   }
 
-  say(text, warning = false) {
-    this.toastMsg = { text, warning };
+  say(text, warning = false, lead = null) {
+    this.toastMsg = { text, warning, lead };
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => { this.toastMsg = null; this.render(); }, 2300);
     this.render();
@@ -327,13 +327,13 @@ export class TableBase {
       this.landing.delete(f.p); if (!this.stopped) this.render();
     } else if (f.kind === 'add') {
       const to = this.spot(`[data-meld="${f.meld}"]`);
-      await this.ghost(f.name, me, to, { w0: 24, w1: 28 });
+      await this.ghost(f.name, me, to, { w0: 24, w1: 20 });
     } else if (f.kind === 'meld') {
       const fresh = this.game.table.filter((x) => !f.before.has(x.id));
       await Promise.all(fresh.map((m, i) => {
         const el = this.root.querySelector(`[data-meld="${m.id}"]`), to = this.spot(`[data-meld="${m.id}"]`);
         el?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: 430 + i * 140, fill: 'backwards' });
-        return this.ghost(flatImageName(m.tiles[m.tiles.length >> 1]), me, to, { w0: 24, w1: 28, delay: i * 140 });
+        return this.ghost(flatImageName(m.tiles[m.tiles.length >> 1]), me, to, { w0: 24, w1: 20, delay: i * 140 });
       }));
     }
   }

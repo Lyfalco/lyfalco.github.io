@@ -1,6 +1,6 @@
 // 101 orta masa (Board101.swift'in karşılığı): 13 sütunlu seri bölmesi, aynı sayılar bölmesi,
 // ortada gösterge · okey · deste, sağda çiftler için dikey bölmeler.
-// Seri taşı kendi sayısının sütununda durur: hangi uca ne işleneceği boş hücreden okunur.
+// Seri taşı kendi sayısının sütununda durur; perin taşları hep yapışıktır. İşlenecek yer gösterilmez (yardım yok).
 import { img, esc, hsb } from './base.js';
 
 export const BOARD = { side: 70, pad: 5, console: 42, gap: 5, head: 11, rows: 8, pairCols: 3 };
@@ -22,13 +22,11 @@ export function layoutMelds(table, ctx) {
       (runRows[r] = runRows[r] ?? []).push([lo, hi]);
       runs.push({ m, row: r, col: lo - 1, len: m.tiles.length, cells: m.tiles.map((t, k) => ({ t, col: lo - 1 + k, n: lo + k, color: f.color })) });
     } else if (m.kind === 'group') {
-      // her rengin yeri sabit: kırmızı, sarı, yeşil, siyah; eksik renk boş hücre
+      // taşlar yan yana, renk sırasıyla; okey sonda
       const n = m.tiles.map((t) => ctx.face(t)).find((f) => f).number;
-      const slots = [null, null, null, null];
-      for (const t of m.tiles) { const f = ctx.face(t); if (f) slots[f.color] = { t, n, color: f.color }; }
-      for (const t of m.tiles) if (!ctx.face(t)) { const k = slots.indexOf(null); slots[k] = { t, n, color: null }; }
-      const g = groupN++;
-      groups.push({ m, row: Math.floor(g / 3), col: (g % 3) * 4.5, len: 4, n, cells: slots.map((s, k) => s && { ...s, col: (g % 3) * 4.5 + k }).filter(Boolean), free: slots.indexOf(null) });
+      const col = (t) => ctx.face(t)?.color ?? 9;
+      const ts = m.tiles.slice().sort((a, b) => col(a) - col(b)), g = groupN++, x = (g % 3) * 4.5;
+      groups.push({ m, row: Math.floor(g / 3), col: x, len: ts.length, cells: ts.map((t, k) => ({ t, n, color: ctx.face(t)?.color ?? null, col: x + k })) });
     } else {
       let c = pairCols.findIndex((x) => x.owner === m.owner && x.n < BOARD.rows);
       if (c < 0 && pairCols.length < BOARD.pairCols) { c = pairCols.length; pairCols.push({ owner: m.owner, n: 0 }); }
@@ -41,16 +39,6 @@ export function layoutMelds(table, ctx) {
   return { runs, groups, pairs, rows, pairCols };
 }
 
-/** Seçili taşın bu perde oturacağı hücre (perin başına göre sütun). */
-export function ghostCol(e, game, t) {
-  const x = game.extended(e.m, t);
-  if (!x) return null;
-  if (e.m.kind === 'group') return e.free;
-  return x[0].id === t.id ? -1 : e.len;
-}
-
-/** Eksik rengin boş yeri: o rengin soluk çerçevesi. */
-const TINT = ['#ff7a6b', '#f0b63c', '#3cc3d0', '#b9b3a8'];
 const mini = (c, w, h, ctx, x) => {
   const wild = ctx.isWild(c.t), fake = c.t.color === null;
   return `<i class="mt ${wild ? 'wild' : ''} ${fake ? 'fake' : ''}" style="left:${x}px;width:${w}px;height:${h}px;font-size:${Math.min(h * 0.8, w * (c.n > 9 ? 0.78 : 0.95))}px;color:${c.color === null ? '#26211c' : INK[c.color]}">${c.n}</i>`;
@@ -62,20 +50,17 @@ export function boardGeometry(width, height, rows) {
   return { t, rowH: (height - 2 * B.pad - B.head) / rows, bodyH: height - 2 * B.pad - B.head };
 }
 
-/** seat(p): koltuk; targets: işlenebilecek perler; ghost: seçili/sürüklenen taş; hot: üstünde durulan per. */
-export function boardHTML({ game, width, height, seat, targets, ghost, hot, consoleHTML }) {
+/** seat(p): koltuk bilgisi. */
+export function boardHTML({ game, width, height, seat, consoleHTML }) {
   const ctx = game.ctx, L = layoutMelds(game.table, ctx);
   const { t, rowH, bodyH } = boardGeometry(width, height, L.rows);
   const tw = t - 0.6, th = rowH - 1.6;
   const own = (p) => hsb(seat(p).hue, 0.55, 0.95);
   const meld = (e, x0) => {
-    const x = x0 + e.col * t, on = targets.has(e.m.id), g = on && ghost ? ghostCol(e, game, ghost) : null;
-    const f = g !== null ? ctx.face(ghost) : null;
-    return `<div class="bm ${on ? 'target' : ''} ${hot === e.m.id ? 'hot' : ''}" data-act="meld" data-meld="${e.m.id}" title="${esc(seat(e.m.owner).name)}"
+    const x = x0 + e.col * t;
+    return `<div class="bm" data-act="meld" data-meld="${e.m.id}" title="${esc(seat(e.m.owner).name)}"
       style="left:${x}px;top:${e.row * rowH + 0.8}px;width:${e.len * t - 0.6}px;height:${th}px;--own:${own(e.m.owner)}">
-      ${e.cells.map((c) => mini(c, tw, th, ctx, (c.col - e.col) * t)).join('')}
-      ${e.free >= 0 && g === null && !e.cells.some((c) => c.color === null) ? `<i class="mt gap" style="left:${e.free * t}px;width:${tw}px;height:${th}px;color:${TINT[e.free]}"></i>` : ''}
-      ${g !== null ? `<i class="mt ghost" style="left:${g * t}px;width:${tw}px;height:${th}px;font-size:${th * 0.7}px">${f ? f.number : '★'}</i>` : ''}</div>`;
+      ${e.cells.map((c) => mini(c, tw, th, ctx, (c.col - e.col) * t)).join('')}</div>`;
   };
   const grid = (w, inner, cls, head) => `<div class="bsec ${cls}" style="width:${w}px"><div class="bsh" style="height:${BOARD.head}px">${head}</div>
     <div class="bcells" style="height:${bodyH}px;--t:${t}px;--r:${rowH}px">${inner}</div></div>`;

@@ -1,25 +1,32 @@
 // Components.swift / ClassicTable.swift parçalarının web karşılığı (HTML dizgisi üretir).
-import { img, icon, esc, hsb, Sound } from './base.js';
+import { ART, seatHue, img, icon, esc, hsb, Sound } from './base.js';
 import { Fullscreen } from './fullscreen.js';
 import { flatImageName, faceTitle } from '../engine/core.js';
+import { avatarKey, avatarUrl, botKey } from '../net/avatar.js';
 
+export const coin = (w = 16) => `<img class="coin" src="${img('altin')}" style="width:${w}px;height:${w}px" alt="" draggable="false">`;
 export const tileImg = (name, w, extra = '') => `<img class="tile" src="${img(name)}" style="width:${w}px" draggable="false" alt="" ${extra}>`;
 
-export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 0, size = 40, photo = null }) {
+/** Adın yanında bot işareti. */
+export const BOT_ICON = `<img class="boti" src="${ART}avatar_robot.png" alt="bot" draggable="false">`;
+/** photo: "avatar:kedi" ya da hesap fotoğrafının adresi; bot: adından seçilen hazır avatar. */
+export function avatar({ name = '', initials = name.slice(0, 1).toLocaleUpperCase('tr'), hue, level, active, turnStart, turnSeconds = 0, size = 40, photo = null, bot = false }) {
+  const key = bot ? botKey(name || initials) : avatarKey(photo), url = key ? null : avatarUrl(photo);
+  if (key && !bot) hue = seatHue(key);   // hazır avatarın zemini her yerde aynı
   const elapsed = (Date.now() - turnStart) / 1000;
   // süre yoksa (botlarla) halka dolu durur
   const ring = active ? `<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21.5" pathLength="100"
       style="${turnSeconds ? `animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s` : 'animation:none'}"/></svg>` : '';
   return `<div class="avatar" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
-    <span style="font-size:${size * 0.42}px">${esc(initials)}</span>${photo ? `<img class="photo" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${ring}
+    ${key ? `<img class="animal" src="${img(`avatar_${key}`)}" alt="" draggable="false">` : `<span style="font-size:${size * 0.42}px">${esc(initials)}</span>`}${url ? `<img class="photo" src="${esc(url)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${ring}
     ${level != null ? `<b class="lvl">${level}</b>` : ''}</div>`;
 }
 
-export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false, bare = false, size = 40, badgeHTML = null }) {
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, bot = false, say = null, below = false, bare = false, size = 40, badgeHTML = null }) {
   // bare: masada kutusuz oyuncu (avatar, ad, puan); seviye rozeti yalnız lobide
   return `<div class="pcard ${bare ? 'bare' : 'glass'} ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
-    ${say ? `<div class="saybub ${below ? 'below' : ''} ${EMOJI[say] ? 'emo' : ''}">${emojiImg(say, 34)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo, size })}
-    <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
+    ${say ? `<div class="saybub ${below ? 'below' : ''} ${EMOJI[say] ? 'emo' : ''}">${emojiImg(say, 34)}</div>` : ''}${avatar({ name, initials, hue, level, active, turnStart, turnSeconds, photo, bot, size })}
+    <div class="ptext"><div class="pname">${bot ? BOT_ICON : ''}${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
     ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div>${badgeHTML ?? ''}</div>`;
 }
 
@@ -55,9 +62,9 @@ export function okeyTile(face, width = 40) {
   return `<div class="okeytile" style="width:${width}px">${tileImg(`duz_${['kirmizi', 'sari', 'mavi', 'siyah'][face.color]}-${face.number}`, width)}</div>`;
 }
 
-export function gameButton({ title, ic, primary = false, enabled = true, badge = null, act, extra = '', tile = null }) {
+export function gameButton({ title, ic, primary = false, enabled = true, badge = null, act, extra = '' }) {
   return `<button class="gbtn ${primary ? 'primary' : ''}" ${enabled ? '' : 'disabled'} data-act="${act}" ${extra}>
-    <span class="gic">${tile && enabled ? `<img class="gtile" src="${img(flatImageName(tile))}" alt="" draggable="false">` : icon(ic, 12)}</span><span class="gtitle">${esc(title)}</span>
+    <span class="gic">${icon(ic, 12)}</span><span class="gtitle">${esc(title)}</span>
     ${badge != null ? `<b class="gbadge">${esc(badge)}</b>` : ''}</button>`;
 }
 
@@ -95,7 +102,6 @@ export function confirmCard(a) {
     <div class="ccard glass strong">${tileImg(flatImageName(a.tile), 48, 'style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))"')}
       <div class="cbody"><div class="ctitle2">${icon(a.icon, 16, `style="color:${a.danger !== false ? 'rgb(255,115,102)' : 'var(--gold)'}"`)}<span>${esc(a.title)}</span></div>
       <div class="cmsg">${esc(a.message)}</div>
-      ${a.meld ? `<div class="cmeld">${a.meld.map((t) => `<img class="${t.id === a.tile.id ? 'new' : ''}" src="${img(flatImageName(t))}" draggable="false" alt="">`).join('')}</div>` : ''}
       <div class="cbtns">${gameButton({ title: 'Vazgeç', ic: 'xmark', act: 'askCancel' })}${gameButton({ title: a.confirm, ic: 'arrow.up.forward', primary: true, act: 'askConfirm' })}</div></div></div></div>`;
 }
 
@@ -122,7 +128,7 @@ export function resultSheet({ title, subtitle, rows, columns, button, history = 
         <span class="rtiles">${tiles(r.groups)}</span><span class="rv">${esc(r.hand)}</span><span class="rg">${esc(r.total)}</span></div>`).join('')}</div>`;
   return `<div class="overlay result"><div class="dim"></div><div class="rsheet glass strong">
     <div class="rtitle">${/(kazandın|bitirdin)!$/.test(title) ? `<img class="emo3d" src="${img('emoji_kupa')}" style="width:30px;height:30px" alt="Kupa" draggable="false">` : ''}${esc(title)}</div>${subtitle || chips ? '<div class="rline">' : ''}${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
-    ${chips ? `<div class="rchips">${icon('circle.hexagongrid.circle.fill', 15)}<span>${esc(chips)}</span></div>` : ''}${subtitle || chips ? '</div>' : ''}${body}
+    ${chips ? `<div class="rchips">${coin(18)}<span>${esc(chips)}</span></div>` : ''}${subtitle || chips ? '</div>' : ''}${body}
     <div class="rbtns">${history.length ? gameButton({ title: showHistory ? 'Bu el' : 'Bütün eller', ic: 'square.on.square', act: 'histToggle' }) : ''}
       ${gameButton({ title: button, ic: 'arrow.right', primary: true, act: 'resultNext' })}</div></div></div>`;
 }
@@ -150,16 +156,6 @@ export const RULES_TEXT = {
 
 export function infoChip(content, lit = false, attrs = '') {
   return `<div class="ichip ${lit ? 'lit' : ''}" ${attrs}>${content}</div>`;
-}
-
-/** Türkçe ilgi eki: "Selin'in", "Ayşe'nin"; "Sen" → "senin". */
-export function genitive(name) {
-  if (name === 'Sen') return 'senin';
-  const V = 'aeıioöuüAEIİOÖUÜ';
-  const vs = [...name].filter((c) => V.includes(c));
-  const last = (vs.length ? vs[vs.length - 1] : 'e').toLocaleLowerCase('tr');
-  const v = 'aı'.includes(last) ? 'ı' : ('ei'.includes(last) ? 'i' : ('ou'.includes(last) ? 'u' : 'ü'));
-  return `${name}'${V.includes(name[name.length - 1]) ? 'n' : ''}${v}n`;
 }
 
 export { faceTitle };

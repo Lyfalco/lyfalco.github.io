@@ -91,7 +91,15 @@ export class ClassicTable extends TableBase {
     this.perform({ t: 'discard', id: t.id });
   }
 
-  get canFinish() { return this.myTurn && this.game.phase === 'discard' && this.game.finishingTiles(0).length > 0; }
+  /** "Bitir" düğmesi: el biter durumda ve sen taşları ıstakada dizmişsin (dizmeden de okeyin üstüne bırakarak bitirebilirsin). */
+  get canFinish() {
+    const g = this.game;
+    if (!(this.myTurn && g.phase === 'discard')) return false;
+    const byId = new Map(this.hand.map((t) => [t.id, t]));
+    const gs = this.layout.groups().map((x) => x.ids.map((i) => byId.get(i)).filter(Boolean));
+    const inMelds = gs.filter((ts) => Melds.evaluate(ts, g.ctx, true)).reduce((a, ts) => a + ts.length, 0);
+    return (inMelds >= 14 || gs.filter((ts) => Melds.isPair(ts, g.ctx)).length >= 7) && g.finishingTiles(0).length > 0;
+  }
 
   finish() {
     const opts = this.game.finishingTiles(0);
@@ -105,7 +113,6 @@ export class ClassicTable extends TableBase {
   zones() { return this.okeyRect ? { '-1': this.okeyRect } : {}; }
   zoneAccepts() { return this.myTurn && this.game.phase === 'discard'; }
   zoneHover(id) { this.okeyHover = id !== null; this.renderLayer(); }
-  dragTile(t) { this.dragging = t; this.renderLayer(); }
   dropZone(t) {
     this.selected = null;
     if (this.game.canFinish(0, t)) this.perform({ t: 'finish', id: t.id });
@@ -121,12 +128,6 @@ export class ClassicTable extends TableBase {
     const s = this.game.solver;
     if (pairs) { const p = s.pairs(this.hand); this.layout.arrange(p.pairs, this.sortedLeftovers(p.leftovers)); }
     else { const a = s.best(this.hand, 'tiles'); this.layout.arrange(a.melds, this.sortedLeftovers(a.leftovers)); }
-  }
-
-  groupLabel(ts) {
-    if (ts.length >= 3 && Melds.evaluate(ts, this.game.ctx, true)) return '✓';
-    if (ts.length === 2 && Melds.isPair(ts, this.game.ctx)) return 'ÇİFT';
-    return null;
   }
 
   act(name, el) {
@@ -147,7 +148,7 @@ export class ClassicTable extends TableBase {
   // ---- görünüm
   player(p, vertical) {
     const s = this.seat(p), g = this.game;
-    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bare: true, size: vertical ? 46 : 36, vertical,
+    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bot: s.bot, bare: true, size: vertical ? 46 : 36, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'discard'), badge: g.shownIndicator === p ? 'GÖSTERGE' : null, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }
@@ -162,12 +163,12 @@ export class ClassicTable extends TableBase {
     const g = this.game, w = this.w, h = this.h;
     const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
     const canDraw = this.myTurn && g.phase === 'draw';
-    const fin = this.canFinish, drop = this.dragging && fin && g.canFinish(0, this.dragging);
+    const drop = this.okeyHover && this.zoneAccepts();
     const cons = `<div class="console glass">${consoleColumn('DESTE',
       `<div class="pt4" data-act="deck" data-pull="deck">${deckStack({ count: g.deckCount, width: 34, active: canDraw })}</div>`, `${g.deckCount} taş`)}
-      ${consoleDivider(58)}<div class="okzone ${fin ? 'fin' : ''} ${this.okeyHover && drop ? 'hot' : ''}" data-okey>${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 30, 'style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"'),
+      ${consoleDivider(58)}<div class="okzone ${drop ? 'fin' : ''}" data-okey>${consoleColumn('GÖSTERGE', tileImg(flatImageName(g.indicatorTile), 30, 'style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"'),
         faceTitle(g.indicatorTile))}
-      ${consoleDivider(58)}${consoleColumn('OKEY', okeyTile(g.ctx.okey, 30), `<span class="gold">${fin ? 'Bırak, bitir' : faceTitle(g.ctx.okey)}</span>`, true)}</div></div>`;
+      ${consoleDivider(58)}${consoleColumn('OKEY', okeyTile(g.ctx.okey, 30), `<span class="gold">${faceTitle(g.ctx.okey)}</span>`, true)}</div></div>`;
     this.layer.innerHTML = [
       pos(w * 0.5, h * 0.10, this.player(2, false)),
       pos(w * 0.045, h * 0.35, this.player(3, true)),
@@ -178,7 +179,7 @@ export class ClassicTable extends TableBase {
       pos(w * 0.225, h * 0.445, this.discardHTML(3, 'data-act="left" data-pull="left"')),
       pos(w * 0.5, h * 0.335, cons),
       `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
-        <div class="tinfo glass"><b class="gold">OKEY</b><i></i><span>El ${g.handNumber}</span><i></i><span>${this.opts.len} puandan</span>${this.opts.stake ? `<i></i><span class="gold">${chipText(this.opts.stake)} çip</span>` : ''}</div>
+        <div class="tinfo glass"><b class="gold">OKEY</b><i></i><span>El ${g.handNumber}</span><i></i><span>${this.opts.len} puandan</span>${this.opts.stake ? `<i></i><span class="gold">${chipText(this.opts.stake)} altın</span>` : ''}</div>
         <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${roundIcon('gearshape.fill', 'gear')}</div>`,
     ].join('');
     this.okeyRect = stageRect(this.layer.querySelector('[data-okey]'));
@@ -190,7 +191,7 @@ export class ClassicTable extends TableBase {
     let text;
     if (warn) text = warn;
     else if (g.phase === 'draw' && this.myTurn) text = 'Sıra sende · desteden ya da soldan çek';
-    else if (g.phase === 'discard' && this.myTurn) text = this.canFinish ? "Bitirebilirsin! · Bitir'e bas ya da taşı okeyin üstüne bırak" : 'Bir taş seç ve at (ya da yukarı sürükle)';
+    else if (g.phase === 'discard' && this.myTurn) text = 'Bir taş seç ve at · bitiş taşını okeyin üstüne bırak';
     else text = `${this.seat(g.current).name} oynuyor…`;
     const y = this.h - 2 - this.rw * RACK.resH / RACK.resW - 6 - 12.5;
     return `<div class="pill101 ${warn ? 'warn' : ''}" style="top:${y}px">${statusPill(text, this.myTurn)}</div>`;
@@ -202,7 +203,7 @@ export class ClassicTable extends TableBase {
     if (g.canShowIndicator(0)) s += gameButton({ title: 'Göster', ic: 'eye.fill', act: 'show' });
     s += sortControl();
     if (this.canFinish) s += gameButton({ title: 'Bitir', ic: 'checkmark.seal.fill', primary: true, act: 'finish' });
-    else s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: true, enabled: this.myTurn && g.phase === 'discard' && this.discardTile !== null, act: 'discard', tile: this.discardTile });
+    else s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: true, enabled: this.myTurn && g.phase === 'discard' && this.discardTile !== null, act: 'discard' });
     return `<div class="acts">${s}</div>`;
   }
 

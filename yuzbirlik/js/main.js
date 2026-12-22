@@ -4,8 +4,8 @@ import { Lobby } from './ui/lobby.js';
 import { ClassicTable } from './ui/classic.js';
 import { Table101 } from './ui/table101.js';
 import { Login } from './ui/login.js';
-import { Tables } from './ui/tables.js';
-import { OnlineWait } from './ui/online-wait.js';
+import { Profile } from './ui/profile.js';
+import { Rooms } from './ui/rooms.js';
 import { Fullscreen } from './ui/fullscreen.js';
 import { Auth } from './net/auth.js';
 import { configured } from './net/config.js';
@@ -53,36 +53,38 @@ async function signIn(nick) {
   localStorage.setItem('profil', JSON.stringify(profile));
 }
 
-let lobby = null, login = null;
+let lobby = null, login = null, askedName = false;
 function showLogin() {
   const done = () => { login.destroy(); login = null; Object.assign(SEATS[0], { photo: profile?.photo ?? null }); showLobby(); };
-  const linked = online && Auth.user && !Auth.isGuest;
   login = new Login(stage, async (nick) => { await signIn(nick); done(); }, {
     onProvider: online ? async (kind) => { await Auth.signInWith(kind); profile = fromAuth(); done(); } : null,
-    nick: linked ? Auth.name : null,
-    account: linked ? { label: `${Auth.profile?.provider === 'facebook.com' ? 'Facebook' : 'Google'} hesabınla bağlısın`,
-      onSignOut: async () => { await Auth.signOut(); profile = null; SEATS[0].photo = null; login.destroy(); showLogin(); } } : null,
   });
 }
 function showLobby() {
-  if (inviteCode && online) { const c = inviteCode; inviteCode = null; showTables('okey101', c); return; }
+  if (inviteCode && online) { const c = inviteCode; inviteCode = null; showRooms('okey101', { code: c }); return; }
   Fullscreen.exit();   // oyundan çıkınca pencereye dön
-  lobby = new Lobby(stage, (m) => play(m), profile, online ? (m) => showTables(m) : null);
-  lobby.onReturn = (m) => playOnline(m.mode, { kind: 'rejoin', id: m.id });
-  lobby.onNickChange = () => { lobby.destroy(); lobby = null; showLogin(); };
+  lobby = new Lobby(stage, (m) => play(m), profile, online ? (m) => showRooms(m) : null);
+  lobby.onReturn = (m) => showRooms(m.mode, { start: { kind: 'rejoin', id: m.id } });
+  lobby.onNickChange = () => {
+    if (!online) { lobby.destroy(); lobby = null; showLogin(); return; }
+    new Profile(stage, {
+      onClose: () => { profile = fromAuth(); SEATS[0].photo = profile.photo; lobby?.destroy(); showLobby(); },
+      onSignOut: () => { profile = null; SEATS[0].photo = null; lobby?.destroy(); lobby = null; showLogin(); },
+    });
+  };
+  if (online && Auth.needsName && !askedName) { askedName = true; lobby.onNickChange(); }   // hesap ad vermediyse sor
 }
 /** Davet linki: …/?kod=ABC23 */
 let inviteCode = new URLSearchParams(location.search).get('kod');
-let tables = null;
-function showTables(mode, code = '') {
-  Fullscreen.exit();
+function showRooms(mode, opts = {}) {
+  if (!opts.start) Fullscreen.exit();
   lobby?.destroy(); lobby = null;
-  const close = () => { tables.destroy(); tables = null; };
-  tables = new Tables(stage, mode, {
-    onBack: () => { close(); showLobby(); },
-    onSession: (o) => { close(); playOnline(mode, o); },
-    onBots: (o) => { close(); play(mode, o, () => showTables(mode)); },
-  }, { code });
+  const again = () => showRooms(mode);
+  const rooms = new Rooms(stage, mode, {
+    onBack: () => { rooms.destroy(); showLobby(); },
+    onBots: (o) => play(mode, o, again),
+    onPlaying: (session) => (session.mode === 'classic' ? new ClassicTable(stage, again, session) : new Table101(stage, again, session)),
+  }, opts);
 }
 function play(mode, opts = {}, after = showLobby) {
   Fullscreen.enter();   // ilk iş: tarayıcı yalnız tıklama anında izin verir
@@ -91,16 +93,6 @@ function play(mode, opts = {}, after = showLobby) {
   const back = () => after();
   if (mode === 'classic') new ClassicTable(stage, back, null, opts);
   else new Table101(stage, back, null, opts);
-}
-function playOnline(mode, opts = {}) {
-  Fullscreen.enter();
-  lobby?.destroy(); lobby = null;
-  Sound.unlock();
-  const back = () => showTables(mode);
-  new OnlineWait(stage, mode, opts, (session) => {
-    if (session.mode === 'classic') new ClassicTable(stage, back, session);
-    else new Table101(stage, back, session);
-  }, back);
 }
 
 async function boot() {

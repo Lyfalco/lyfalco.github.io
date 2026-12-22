@@ -55,6 +55,7 @@ const P = {
   'arrow.up.left.and.arrow.down.right': '<path d="M4 10V4h6M4 4l6 6M20 14v6h-6M20 20l-6-6"/>',
   'arrow.down.right.and.arrow.up.left': '<path d="M10 4v6H4M10 10L4 4M14 20v-6h6M14 14l6 6"/>',
   'bubble.left.fill': '<path d="M4 4h16a2 2 0 012 2v9a2 2 0 01-2 2H11l-5 4v-4H4a2 2 0 01-2-2V6a2 2 0 012-2z" fill="currentColor" stroke="none"/>',
+  'trophy.fill': '<path d="M7 3h10v7a5 5 0 01-10 0zM7 5H3.500c0 3.500 1.500 5 3.800 5.300M17 5h3.500c0 3.500-1.500 5-3.800 5.300" fill="currentColor"/><path d="M12 15v4M8 21h8"/>',
   'plus': '<path d="M12 5v14M5 12h14"/>',
   'key.fill': '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4"/>',
   'bolt.fill': '<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none"/>',
@@ -63,7 +64,6 @@ const P = {
   'globe': '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/>',
   'lock.fill': '<rect x="4.5" y="10.5" width="15" height="11" rx="2" fill="currentColor" stroke="none"/><path d="M8 10.5V7a4 4 0 018 0v3.5"/>',
   'suit.spade.fill': '<path d="M12 2C9 6 3 9 3 13.5A4.5 4.5 0 0011 16c-.3 2.4-1.4 4.4-3 6h8c-1.6-1.6-2.7-3.6-3-6a4.5 4.5 0 008-2.5C21 9 15 6 12 2z" fill="currentColor" stroke="none"/>',
-  'circle.hexagongrid.circle.fill': '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5.5" stroke="#381f05" stroke-width="1.6"/><circle cx="12" cy="12" r="2" fill="#381f05" stroke="none"/>',
 };
 export function icon(name, size = 13, extra = '') {
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ${extra}>${P[name] ?? ''}</svg>`;
@@ -170,7 +170,7 @@ felt.apply();
 
 export const SEATS = [
   { name: 'Sen', initials: 'S', hue: 0.13, level: 18 },
-  { name: 'Ayşe', initials: 'A', hue: 0.08, level: 9 },
-  { name: 'Selin', initials: 'S', hue: 0.92, level: 24 },
-  { name: 'Mert', initials: 'M', hue: 0.58, level: 41 },
+  { name: 'Ayşe', initials: 'A', hue: seatHue('Ayşe'), level: 9, bot: true },
+  { name: 'Selin', initials: 'S', hue: seatHue('Selin'), level: 24, bot: true },
+  { name: 'Mert', initials: 'M', hue: seatHue('Mert'), level: 41, bot: true },
 ];

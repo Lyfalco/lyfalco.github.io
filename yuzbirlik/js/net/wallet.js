@@ -1,4 +1,4 @@
-// Çip ve istatistik (iOS Wallet.swift ile aynı). Çip yalnız oyun puanıdır: satılmaz, aktarılmaz, paraya çevrilmez.
+// Altın ve istatistik (iOS Wallet.swift ile aynı). Altın yalnız oyun puanıdır: satılmaz, aktarılmaz, paraya çevrilmez.
 // Değişiklik önce burada birikir (cuzdan-{uid}), sonra Firestore'a yazılır; yazılamazsa birikmeye devam eder.
 import { fb } from './fb.js';
 import { configured } from './config.js';

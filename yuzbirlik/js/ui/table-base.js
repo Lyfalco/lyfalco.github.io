@@ -55,7 +55,6 @@ export class TableBase {
       onDropHover: (v) => { this.dropHover = v; this.renderLayer(); },
       onDropZone: (t, id) => this.dropZone?.(t, id),
       onZoneHover: (id) => this.zoneHover?.(id),
-      onDragTile: (t) => this.dragTile?.(t),
       onFlip: () => {},
     });
     this.root.querySelector('.rackslot').appendChild(this.rack.el);
@@ -84,10 +83,10 @@ export class TableBase {
 
   rackProps() {
     return {
-      tiles: new Map(this.hand.map((t) => [t.id, t])), layout: this.layout, selected: this.selected, fresh: this.fresh,
-      highlight: this.highlightTiles?.() ?? new Set(), flipped: this.flipped, dropTarget: this.dropRect(),
+      tiles: new Map(this.hand.map((t) => [t.id, t])), layout: this.layout, selected: this.selected,
+      flipped: this.flipped, dropTarget: this.dropRect(),
       incoming: this.pull ? this.incomingSlot(this.pull.loc) : null, dropZones: this.zones?.() ?? {},
-      zoneAccepts: (t, id) => this.zoneAccepts?.(t, id) ?? false, groupLabel: (ts) => this.groupLabel(ts),
+      zoneAccepts: (t, id) => this.zoneAccepts?.(t, id) ?? false,
     };
   }
 
@@ -134,7 +133,7 @@ export class TableBase {
     if (this.selected !== null && !now.has(this.selected)) this.selected = null;
   }
 
-  get selectedTile() { const id = this.selected ?? this.fresh; return this.hand.find((t) => t.id === id) ?? null; }
+  get selectedTile() { return this.hand.find((t) => t.id === this.selected) ?? null; }
 
   /** "Taş At"ın atacağı taş: seçtiğin; seçmediysen boştaki en işlevsiz taş (auto-discard.js). */
   get discardTile() {
@@ -181,7 +180,7 @@ export class TableBase {
   }
   chipsLine() {
     if (!this.isOver() || !this.opts.stake) return null;
-    return this.game.leader === 0 ? `+${chipText(this.opts.stake * 4)} çip kazandın` : `${chipText(this.opts.stake)} çiplik giriş kazanana gitti`;
+    return this.game.leader === 0 ? `+${chipText(this.opts.stake * 4)} altın kazandın` : `${chipText(this.opts.stake)} altınlık giriş kazanana gitti`;
   }
 
   panelHTML() {
@@ -198,7 +197,7 @@ export class TableBase {
       case 'rules': return panel('Kurallar', `<ul class="mrules">${RULES_TEXT[this.modeName].map((t) => `<li>${t}</li>`).join('')}</ul>`, 'wide');
       case 'pile': return panel(this.pileOf === 0 ? 'Attığın taşlar' : `${this.seat(this.pileOf).name}: attığı taşlar`,
         `<div class="mpile">${this.game.discards[this.pileOf].slice().reverse().map((t) => `<img src="${img(flatImageName(t))}" alt="" draggable="false">`).join('')}</div><div class="mnote">En son atılan başta</div>`, 'wide');
-      case 'leave': return panel('Masadan çıkılsın mı?', `<div class="mmsg">${this.opts.stake ? `Çıkarsan ${chipText(this.opts.stake)} çiplik girişin geri verilmez. ` : ''}${this.online ? 'Sen yokken yerine bot oynar; oyun sürerken lobiden masana dönebilirsin.' : ''}</div>
+      case 'leave': return panel('Masadan çıkılsın mı?', `<div class="mmsg">${this.opts.stake ? `Çıkarsan ${chipText(this.opts.stake)} altınlık girişin geri verilmez. ` : ''}${this.online ? 'Sen yokken yerine bot oynar; oyun sürerken lobiden masana dönebilirsin.' : ''}</div>
           <div class="mrow">${gameButton({ title: 'Kal', ic: 'xmark', act: 'panelClose' })}${gameButton({ title: 'Çık', ic: 'arrow.right', primary: true, act: 'leaveNow' })}</div>`);
       default: return '';
     }
@@ -277,8 +276,8 @@ export class TableBase {
   seat(p) {
     if (!this.online) return p === 0 ? { ...SEATS[0], level: Wallet.level } : SEATS[p];
     const i = this.online.seats[this.online.global(p)];
-    if (p === 0) return { ...SEATS[0], level: i.level };
-    return { name: i.name, initials: (i.name || '?').slice(0, 1).toLocaleUpperCase('tr'), hue: seatHue(i.name), level: i.level, bot: i.bot, away: !i.online };
+    if (p === 0) return { ...SEATS[0], level: i.level, photo: i.photo };
+    return { name: i.name, initials: (i.name || '?').slice(0, 1).toLocaleUpperCase('tr'), hue: seatHue(i.name), level: i.level, photo: i.photo, bot: i.bot, away: !i.online };
   }
 
   botShouldPlay(p) {

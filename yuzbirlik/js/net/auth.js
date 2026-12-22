@@ -1,10 +1,13 @@
 // AuthService.swift'in web karşılığı: takma adla misafir (anonim), Google ve Facebook girişi; Firestore users/{uid} profili.
 import { fb } from './fb.js';
+import { avatarKey, avatarUrl } from './avatar.js';
 
 export const cleanNick = (s) => String(s ?? '').trim().split(/\s+/).join(' ').slice(0, 16);
 
 /** Hesaptaki ilk ad (Ayşe Nur Yılmaz → Ayşe). */
 const firstName = (u, pid) => ((pid && u.providerData.find((d) => d.providerId === pid)?.displayName) || u.displayName || u.providerData[0]?.displayName || '').trim().split(/\s+/)[0] ?? '';
+
+const isDefault = (n) => /^Misafir \d{4}$/.test(n ?? '');
 
 class AuthState {
   constructor() { this.user = null; this.profile = null; this.listeners = new Set(); this.started = false; }
@@ -13,8 +16,21 @@ class AuthState {
   get uid() { return this.user?.uid ?? null; }
   get name() { return this.profile?.name ?? 'Oyuncu'; }
   get isGuest() { return this.user?.isAnonymous ?? true; }
-  /** Google / Facebook profil fotoğrafı: yalnız bu tarayıcıda, sahibine gösterilir (profile yazılmaz). */
-  get photo() { return this.isGuest ? null : (localStorage.getItem(`foto-${this.uid}`) ?? this.user?.photoURL ?? null); }
+  /** Google / Facebook hesabındaki fotoğraf. */
+  get accountPhoto() {
+    const all = [localStorage.getItem(`foto-${this.uid}`), this.user?.photoURL, ...(this.user?.providerData ?? []).map((d) => d.photoURL)];
+    return all.find((u) => avatarUrl(u))?.replace('=s96-c', '=s192-c') ?? null;
+  }
+  /** Masada herkese görünen avatar: seçtiğin hazır avatar, yoksa hesabının fotoğrafı. */
+  get photo() { const u = this.user?.photoURL; return avatarKey(u) ? u : this.accountPhoto; }
+  /** Hazır avatar seç; null: hesap fotoğrafı ya da baş harf. Firebase hesabında durur, her cihazda aynı. */
+  async chooseAvatar(key) {
+    const { A, auth } = await fb();
+    try { await A.updateProfile(auth.currentUser, { photoURL: key ? `avatar:${key}` : (this.accountPhoto ?? '') }); } catch (e) { console.warn(e); }
+    this.user = auth.currentUser; this.emit();
+  }
+  /** Hesapla girdi ama adı gelmedi: "Misafir 1234" kaldı. */
+  get needsName() { return !this.isGuest && isDefault(this.name); }
 
   /** Firebase oturumunu dinle (sayfa yenilense de misafir hesabı korunur). */
   async start() {
@@ -30,7 +46,7 @@ class AuthState {
     });
   }
 
-  /** Ana hesabı canlı dinle: başka cihazda değişen çip hemen burada da görünür. */
+  /** Ana hesabı canlı dinle: başka cihazda değişen altın hemen burada da görünür. */
   async watchProfile(u) {
     this.unwatch?.(); this.unwatch = null;
     if (!u) return;
@@ -48,7 +64,7 @@ class AuthState {
     const o = this.profile, same = o && ['name', 'chips', 'games', 'wins'].every((k) => (o[k] ?? 0) === (d[k] ?? 0));
     this.profile = { ...o, ...d };
     if (!same) this.emit();
-    // ekrandaki çip göstergesi (lobi, masalar) yerinde güncellenir
+    // ekrandaki altın göstergesi (lobi, masalar) yerinde güncellenir
     if (!same) import('./wallet.js').then(({ Wallet }) => { for (const b of document.querySelectorAll('.chips > b')) b.textContent = Wallet.chips.toLocaleString('tr-TR'); });
   }
 
@@ -57,7 +73,11 @@ class AuthState {
     const ref = F.doc(fs, 'users', u.uid);
     try {
       const s = await F.getDoc(ref);
-      if (s.exists()) return s.data();
+      if (s.exists()) {
+        const d = s.data(), n = u.isAnonymous ? '' : cleanNick(firstName(u));
+        if (isDefault(d.name) && n) { d.name = n; F.setDoc(ref, { name: n }, { merge: true }).catch(() => {}); }   // hesaptaki adı yaz
+        return d;
+      }
     } catch { /* yeni */ }
     const first = u.isAnonymous ? '' : cleanNick(firstName(u));
     const p = { name: this.pendingNick ?? (first || null) ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 10000, level: 1,
@@ -78,7 +98,7 @@ class AuthState {
   }
 
   /**
-   * Google ya da Facebook. Misafir hesabı varsa ona bağlanır (çipler kaybolmaz); o hesap zaten varsa ona geçilir.
+   * Google ya da Facebook. Misafir hesabı varsa ona bağlanır (altınlar kaybolmaz); o hesap zaten varsa ona geçilir.
    * Açılır pencere tıklamayla aynı anda açılmalı: Firebase sayfa açılışında yüklenmiş olur (start).
    */
   async signInWith(kind) {
@@ -103,7 +123,7 @@ class AuthState {
     await this.savePhoto(kind, u, P.credentialFromResult(r)?.accessToken);
     // misafirken bağlandı ya da profil hâlâ misafir adıyla: hesabın ilk adını yaz
     const name = cleanNick(firstName(u, `${kind}.com`));
-    if (name && (wasGuest || this.profile?.provider === 'guest')) await this.rename(u.uid, name, `${kind}.com`);
+    if (name && (wasGuest || this.profile?.provider === 'guest' || isDefault(this.name))) await this.rename(u.uid, name, `${kind}.com`);
     this.emit();
   }
 

@@ -2,6 +2,7 @@
 import { fb } from './fb.js';
 import { Auth } from './auth.js';
 import { Wallet } from './wallet.js';
+import { cleanPhoto } from './avatar.js';
 
 // Kural sürümü: motor değişince artar; farklı kurallı istemciler aynı masaya düşmez (iOS rulesVersion ile aynı).
 export const RULES_VERSION = '-v3';
@@ -13,7 +14,7 @@ const empty = () => ({ uid: null, name: 'Boş', level: 1, bot: false, online: fa
 const botNames = ['Deniz', 'Ece', 'Kaan', 'Zeynep', 'Arda', 'Elif', 'Emre', 'Derin', 'Can', 'Nil'];
 
 export class OnlineSession {
-  /** opts.kind: 'quick' hemen oyna | 'create' masa kur | 'join' listeden (id) | 'code' özel (code) | 'rejoin' masana dön (id)
+  /** opts.kind: 'quick' hemen oyna | 'create' masa kur | 'join' listeden (id, seat: dokunulan sandalye) | 'code' özel (code) | 'rejoin' masana dön (id)
    *  opts.stake giriş çipi, opts.len 101'de el sayısı / klasikte başlangıç puanı, opts.priv özel masa */
   constructor(mode, opts = {}) {
     this.mode = mode;                 // 'classic' | 'okey101'
@@ -38,7 +39,7 @@ export class OnlineSession {
   global(l) { return (l + this.mySeat) % 4; }
   changed() { this.onChange?.(this); }
 
-  me() { return { uid: this.uid, name: Auth.name, level: Wallet.level, bot: false, online: true }; }
+  me() { return { uid: this.uid, name: Auth.name, level: Wallet.level, bot: false, online: true, ...(Auth.photo ? { photo: Auth.photo } : {}) }; }
 
   async start() {
     try {
@@ -56,7 +57,7 @@ export class OnlineSession {
         }
         if (await this.tryJoin(id)) { await this.attach(); return; }
         if (!this.poor && o.kind === 'join') D.remove(D.ref(db, this.lobbyPath(id))).catch(() => {});
-        this.fail(this.poor ? 'Bu masa için çipin yetmiyor' : 'Masa dolmuş ya da kapanmış'); return;
+        this.fail(this.poor ? 'Bu masa için altının yetmiyor' : 'Masa dolmuş ya da kapanmış'); return;
       }
       if (o.kind === 'quick') {
         const snap = await D.get(D.query(D.ref(db, `lobby/${this.mode}${RULES_VERSION}`), D.limitToLast(40)));
@@ -104,9 +105,18 @@ export class OnlineSession {
     const { D, db } = await fb();
     return D.onValue(D.query(D.ref(db, `lobby/${mode}${RULES_VERSION}`), D.limitToLast(40)), (snap) => {
       const out = [];
-      snap.forEach((c) => { const v = c.val(); if (v?.name && Date.now() - (v.created ?? 0) < 3 * 3600e3) out.push({ id: c.key, ...v }); });
+      snap.forEach((c) => { const v = c.val(); if (v?.name && Date.now() - (v.created ?? 0) < 3 * 3600e3) out.push({ id: c.key, ...v, seats: OnlineSession.listSeats(v) }); });
       cb(out.sort((a, b) => (a.status === b.status ? b.created - a.created : (a.status === 'waiting' ? -1 : 1))));
     }, () => cb([]));
+  }
+
+  /** Listedeki masanın sandalyeleri; eski sürümün masasında yalnız sayı var. */
+  static listSeats(v) {
+    return [0, 1, 2, 3].map((i) => {
+      if (!v.seats) return i < (v.n ?? 1) ? { name: i ? 'Oyuncu' : v.name, photo: null, bot: false } : null;
+      const s = v.seats[key(i)];
+      return s ? { name: String(s.name ?? 'Oyuncu'), photo: cleanPhoto(s.photo), bot: !!s.bot } : null;
+    });
   }
 
   async tryJoin(id) {
@@ -120,7 +130,7 @@ export class OnlineSession {
       if (t.status !== 'waiting' || !t.seats) return undefined;
       if (t.members && t.members[uid] !== undefined) { seat = t.members[uid]; return t; }
       if ((t.stake ?? 0) > chips) { this.poor = true; return undefined; }
-      const free = [0, 1, 2, 3].find((i) => !t.seats[key(i)]);
+      const free = [this.opts.seat ?? 0, 0, 1, 2, 3].find((i) => !t.seats[key(i)]);
       if (free === undefined) return undefined;
       t.seats[key(free)] = me;
       t.members = t.members ?? {}; t.members[uid] = free;
@@ -185,7 +195,7 @@ export class OnlineSession {
   readSeats(v) {
     this.seats = [0, 1, 2, 3].map((i) => {
       const d = v[key(i)];
-      return d ? { uid: d.uid ?? null, name: d.name ?? 'Oyuncu', level: d.level ?? 1, bot: !!d.bot, online: !!d.online } : empty();
+      return d ? { uid: d.uid ?? null, name: d.name ?? 'Oyuncu', level: d.level ?? 1, bot: !!d.bot, online: !!d.online, photo: cleanPhoto(d.photo) } : empty();
     });
     if (this.state === 'waiting') {
       this.waitingCount = this.seats.filter((s) => s.uid && !s.bot).length;
@@ -202,7 +212,8 @@ export class OnlineSession {
     if (this.priv || !this.tableId || !this.isHost || this.over || this.state === 'closed') return;
     const { D, db } = this, me = this.seats[this.mySeat];
     const v = { created: this.created, name: me.name, level: me.level, stake: this.stake, len: this.len,
-      n: this.seats.filter((x) => x.uid && !x.bot && x.online).length, status: this.status === 'playing' ? 'playing' : 'waiting' };
+      n: this.seats.filter((x) => x.uid && !x.bot && x.online).length, status: this.status === 'playing' ? 'playing' : 'waiting', seats: {} };
+    this.seats.forEach((x, i) => { if (x.uid || x.bot) v.seats[key(i)] = { name: x.name, bot: x.bot, ...(x.photo ? { photo: x.photo } : {}) }; });
     const sig = JSON.stringify(v);
     if (sig === this.pubSig) return;
     this.pubSig = sig;

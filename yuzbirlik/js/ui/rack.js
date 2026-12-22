@@ -1,6 +1,6 @@
 // RackView.swift'in web karşılığı: 2×15 yuva, dokun seç, sürükle (komşular yaylanarak açılır),
 // atma yuvasına bırak / yukarı fırlat = at, başka yere bırak = yerine dön, basılı tut (0,45 sn) = ters çevir.
-import { RACK, SPRITE, img, toStage, stageRect, inRect, Sound, haptic, esc } from './base.js';
+import { RACK, SPRITE, img, toStage, stageRect, inRect, Sound, haptic } from './base.js';
 import { imageName } from '../engine/core.js';
 
 export const PER_ROW = 15;
@@ -17,11 +17,16 @@ export class RackLayout {
     const present = new Set(this.slots.filter((x) => x !== null));
     for (const t of hand) {
       if (present.has(t.id)) continue;
-      let i = -1;
-      for (let s = PER_ROW; s < 30; s++) if (this.slots[s] === null) { i = s; break; }
-      if (i < 0) i = this.slots.indexOf(null);
-      if (i >= 0) this.slots[i] = t.id;
+      const i = this.freeSlot();
+      if (i !== undefined) this.slots[i] = t.id;
     }
+  }
+
+  /** Yeni taşın yeri: iki yanı da boş yuva (dizili perlere yapışıp onları bozmaz); yoksa en sondaki boş yuva. */
+  freeSlot() {
+    const empty = (s, d) => s + d < 0 || Math.floor((s + d) / PER_ROW) !== Math.floor(s / PER_ROW) || this.slots[s + d] === null;
+    const order = Array.from({ length: 30 }, (_, k) => (k + PER_ROW) % 30);
+    return order.find((s) => this.slots[s] === null && empty(s, -1) && empty(s, 1)) ?? order.reverse().find((s) => this.slots[s] === null);
   }
 
   /** Grupları aralarında bir boşlukla dizer; sığmayan grup alt sıraya geçer. */
@@ -113,9 +118,9 @@ export class RackMetrics {
 }
 
 /**
- * props: tiles(Map id→Tile), layout(RackLayout, yerinde değişir), selected, fresh, highlight(Set), flipped(Set),
- * dropTarget(sahne dikdörtgeni|null), incoming(yuva|null), dropZones({id: rect}), zoneAccepts(t,id), groupLabel(ts)
- * cb: onSelect(id|null), onLayout(), onDropOut(t), onDropZone(t,id), onZoneHover(id|null), onDropHover(bool), onDragTile(t|null), onFlip()
+ * props: tiles(Map id→Tile), layout(RackLayout, yerinde değişir), selected, flipped(Set),
+ * dropTarget(sahne dikdörtgeni|null), incoming(yuva|null), dropZones({id: rect}), zoneAccepts(t,id)
+ * cb: onSelect(id|null), onLayout(), onDropOut(t), onDropZone(t,id), onZoneHover(id|null), onDropHover(bool), onFlip()
  */
 export class RackView {
   constructor(width, props, cb) {
@@ -124,9 +129,8 @@ export class RackView {
     this.el = document.createElement('div');
     this.el.className = 'rack';
     this.el.style.width = `${width}px`; this.el.style.height = `${this.m.height}px`;
-    this.el.innerHTML = `<img class="rack-img" src="${img('istaka')}" draggable="false" alt=""><div class="rack-inc"></div><div class="rack-labels"></div>`;
+    this.el.innerHTML = `<img class="rack-img" src="${img('istaka')}" draggable="false" alt=""><div class="rack-inc"></div>`;
     this.incEl = this.el.querySelector('.rack-inc');
-    this.labelsEl = this.el.querySelector('.rack-labels');
     const hitW = RACK.slot * this.m.k, hitH = 1.40 * this.m.k;
     Object.assign(this.incEl.style, { width: `${hitW * 0.96}px`, height: `${hitH}px`, borderRadius: `${hitW * 0.14}px` });
     this.hitW = hitW; this.hitH = hitH;
@@ -144,7 +148,7 @@ export class RackView {
     e.className = 'rt';
     e.style.width = `${tileW}px`; e.style.height = `${tileH}px`;
     e.innerHTML = `<div class="flip"><img class="front" draggable="false" alt=""><img class="back" src="${img('tas_arka')}" draggable="false" alt=""></div>
-      <i class="dot"></i><div class="hit" style="width:${this.hitW}px;height:${this.hitH}px"></div>`;
+      <div class="hit" style="width:${this.hitW}px;height:${this.hitH}px"></div>`;
     e.querySelector('.hit').addEventListener('pointerdown', (ev) => this.down(ev, id));
     this.el.appendChild(e);
     this.tileEls.set(id, e);
@@ -160,7 +164,7 @@ export class RackView {
   }
 
   render() {
-    const { tiles, layout, selected, fresh, highlight, flipped, incoming, groupLabel } = this.props;
+    const { tiles, layout, selected, flipped, incoming } = this.props;
     const { tileW, tileH, lift } = this.m;
     const shown = this.shownLayout();
     const ids = new Set(layout.slots.filter((x) => x !== null && x !== PHANTOM));
@@ -184,35 +188,18 @@ export class RackView {
       const base = this.m.center(s);
       let x, y;
       if (dragging) { x = d.start.x + d.tx; y = d.start.y + d.ty - lift; }
-      else { x = base.x; y = base.y - (lifted ? tileH * 0.12 : (pressed ? tileH * 0.06 : 0)); }
+      else { x = base.x; y = base.y - (lifted ? tileH * 0.17 : (pressed ? tileH * 0.06 : 0)); }
       const sc = dragging ? 1.16 : (pressed ? 1.07 : 1);
       const rot = dragging ? d.tilt : 0, pitch = dragging ? d.pitch : 0;
       e.style.transform = `translate(${x - tileW / 2}px,${y - tileH / 2}px) perspective(${tileH * 3}px) rotateX(${pitch}deg) rotate(${rot}deg) scale(${sc})`;
       e.style.zIndex = dragging ? 1000 : String(Math.floor(s / PER_ROW) * 100 + (s % PER_ROW));
       e.classList.toggle('dragging', !!dragging);
       e.classList.toggle('lifted', lifted);
-      e.classList.toggle('fresh', fresh === id && !dragging && !lifted);
-      e.classList.toggle('over', !!dragging && this.overDrop);
-      e.classList.toggle('hl', highlight?.has(id) && !flipped.has(id));
       e.classList.toggle('flipped', flipped.has(id));
       const front = e.querySelector('.front');
       const src = img(imageName(tile));
       if (front.getAttribute('src') !== src) front.setAttribute('src', src);
     }
-
-    // dizili perlerin rozeti
-    let labels = '';
-    if (groupLabel) {
-      for (const g of shown.groups()) {
-        const ts = g.ids.map((i) => tiles.get(i)).filter(Boolean);
-        if (ts.length !== g.ids.length) continue;
-        const text = groupLabel(ts);
-        if (!text) continue;
-        const a = this.m.center(g.slots[0]), b = this.m.center(g.slots[g.slots.length - 1]);
-        labels += `<b class="glabel" style="left:${(a.x + b.x) / 2}px;top:${a.y - this.hitH / 2 - 7}px">${esc(text)}</b>`;
-      }
-    }
-    if (this.labelsEl.innerHTML !== labels) this.labelsEl.innerHTML = labels;
   }
 
   // ---- sürükleme
@@ -272,7 +259,6 @@ export class RackView {
       d.moved = true;
       clearTimeout(this.pressTimer);
       if (this.props.selected !== null) this.cb.onSelect(null);
-      this.cb.onDragTile?.(this.props.tiles.get(d.id));
     }
     const { vx, vy } = this.velocity();
     d.tx = tx; d.ty = ty;
@@ -319,7 +305,6 @@ export class RackView {
     this.drag = null; this.hover = null;
     if (this.overDrop) { this.overDrop = false; this.cb.onDropHover?.(false); }
     if (this.zone !== null) { this.zone = null; this.cb.onZoneHover?.(null); }
-    this.cb.onDragTile?.(null);
     if (toZone !== null) this.cb.onDropZone(tile, toZone);
     else if (out) this.cb.onDropOut(tile);
     else if (this.m.onRack(q)) { this.props.layout.move(id, hover ?? this.m.nearestSlot(q)); this.cb.onLayout?.(); }

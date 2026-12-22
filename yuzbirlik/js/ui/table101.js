@@ -4,7 +4,7 @@ import { execute101, apply101 } from '../engine/moves.js';
 import { play101 } from '../engine/bots.js';
 import { Melds, flatImageName, imageName } from '../engine/core.js';
 import { SEATS, Sound, hsb, esc, RACK, stageRect, icon } from './base.js';
-import { TableBase } from './table-base.js';
+import { TableBase, chipText } from './table-base.js';
 import { playerCard, discardSlot, deckStack, okeyTile, tileImg, gameButton, sortControl, statusPill, roundIcon,
   soundToggles, resultSheet, infoChip, genitive } from './components.js';
 import { faceTitle } from '../engine/core.js';
@@ -13,8 +13,9 @@ const randSeed = () => BigInt(Math.floor(Math.random() * 2 ** 32)) * 4294967296n
 
 export class Table101 extends TableBase {
   get kind() { return 't101'; }
-  constructor(host, onExit, online = null) {
-    super(host, onExit);
+  get modeName() { return 'okey101'; }
+  constructor(host, onExit, online = null, opts = {}) {
+    super(host, onExit, online, { len: 7, ...opts });
     this.initOnline(online);
     this.timeoutSec = 45;
     this.game = this.newGame();
@@ -32,6 +33,7 @@ export class Table101 extends TableBase {
   get myTurn() { const g = this.game; return g.current === 0 && (g.phase === 'draw' || g.phase === 'play'); }
   newGame() {
     const rules = defaultRules101();
+    rules.hands = this.opts.len;
     const dbg = Number(new URLSearchParams(location.search).get('ybAcma'));   // deneme: açma barajı (yalnız çevrimdışı)
     if (dbg > 0 && !this.online) rules.openPoints = dbg;
     return new Game101(rules, this.online ? this.online.seed : randSeed(), this.online?.mySeat ?? 0);
@@ -53,6 +55,7 @@ export class Table101 extends TableBase {
     if (this.game.lastEvent) this.say(`${this.seat(p).name}: ${this.game.lastEvent}`, true);
   }
 
+  planBot(g, p) { const c = g.copy(), out = []; play101(c, p, (m) => { const ok = apply101(c, m, p); if (ok) out.push(m); return ok; }); return out; }
   botPlay(g, p) {
     const wasOpen = g.opened[p] !== null;
     g.lastEvent = null;
@@ -66,9 +69,10 @@ export class Table101 extends TableBase {
       throw e;
     }
     this.send(0, m);
-    if (this.isOver()) this.online?.finish();
+    if (this.isOver()) { this.settle(); this.online?.finish(); }
     if (m.t !== 'next') Sound.tile(false);
     if (m.t === 'next') { this.layout.slots.fill(null); this.autoArrange(false); this.lastHand = new Set(this.hand.map((t) => t.id)); }
+    if (m.t === 'next') this.showHistory = false;
     if (m.t === 'discard') this.turnStart = Date.now();
     this.syncHand();
     this.render();
@@ -203,7 +207,7 @@ export class Table101 extends TableBase {
   dragTile(t) { this.dragging = t; this.renderLayer(); }
 
   act(name, el) {
-    if (this.commonAct(name)) return;
+    if (this.commonAct(name, el)) return;
     switch (name) {
       case 'deck': this.drawDeck(); break;
       case 'left': this.takeDiscard(); break;
@@ -233,13 +237,14 @@ export class Table101 extends TableBase {
     const s = this.seat(p), g = this.game, o = g.opened[p];
     const badge = o ? (o.pairs ? `${o.n} ÇİFT` : `${o.n}`) : null;
     return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: s.level, photo: s.photo, vertical,
-      active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badge, turnStart: this.turnStart });
+      active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badge, turnStart: this.turnStart, turnSeconds: this.turnLimit,
+      say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }
 
   discardHTML(p, attrs = '') {
-    const g = this.game, top = g.topDiscard(p);
+    const g = this.game, top = this.shownTop(p);
     const takeable = p === 3 && this.myTurn && g.phase === 'draw' && top !== null && !g.ctx.isWild(top);
-    return discardSlot({ tile: top, count: g.discards[p].length, active: takeable || (p === 0 && this.dropHover), attrs });
+    return discardSlot({ tile: top, count: this.shownCount(p), active: takeable || (p === 0 && this.dropHover), attrs: `${attrs} data-disc="${p}"`, pile: p === 0 || p === 3 ? p : null });
   }
 
   renderLayer() {
@@ -259,8 +264,8 @@ export class Table101 extends TableBase {
       pos(w * 0.17, h * 0.535, this.discardHTML(3, 'data-act="left" data-pull="left"')),
       pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w * 0.55, Math.max(120, boardBottom - boardTop))),
       `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
-        <div class="tinfo glass"><b class="gold">101 OKEY</b><i></i><span>El ${g.handNumber}/${g.rules.hands}</span><i></i><span>Açma ${g.rules.openPoints} · 5 çift</span></div>
-        <div class="sp"></div>${soundToggles()}${roundIcon('gearshape.fill', 'gear')}</div>`,
+        <div class="tinfo glass"><b class="gold">101 OKEY</b><i></i><span>El ${g.handNumber}/${g.rules.hands}</span><i></i>${this.opts.stake ? `<span class="gold">${chipText(this.opts.stake)} çip</span>` : `<span>Açma ${g.rules.openPoints} · 5 çift</span>`}</div>
+        <div class="sp"></div>${this.online ? roundIcon('bubble.left.fill', 'chat') : ''}${soundToggles()}${roundIcon('gearshape.fill', 'gear')}</div>`,
     ].join('');
     // per çerçeveleri (sürükleyerek işleme hedefleri)
     const rects = {};
@@ -345,16 +350,17 @@ export class Table101 extends TableBase {
     return `<div class="ometer">${meter('PER', `${pts}/${need}`, pts / need, pts >= need)}${meter('ÇİFT', `${prs}/${needP}`, prs / needP, prs >= needP)}</div>`;
   }
 
-  statusPill() {
+  statusPill(warn = null) {
     const g = this.game;
     let text;
-    if (!this.myTurn) text = `${this.seat(g.current).name} oynuyor…`;
+    if (warn) text = warn;
+    else if (!this.myTurn) text = `${this.seat(g.current).name} oynuyor…`;
     else if (g.phase === 'draw') text = 'Sıra sende · desteden ya da soldan çek';
     else if (g.mustUseTaken) text = g.opened[0] === null ? 'Aldığın taşla aç ya da geri koy' : 'Aldığın taşı kullan ya da geri koy';
     else if (g.opened[0] === null) { const p = this.openingPoints; text = p ? `${p} ile açabilirsin!` : 'Açmak için 101 ya da 5 çift gerekir · taş at'; }
     else if (this.highlightTiles().size) text = 'Altın noktalı taşları masaya işleyebilirsin';
     else text = 'Bir taş seç ve at';
-    return `<div class="pill101" style="top:${this.pillY ?? 0}px">${statusPill(text, this.myTurn)}</div>`;
+    return `<div class="pill101 ${warn ? 'warn' : ''}" style="top:${this.pillY ?? 0}px">${statusPill(text, this.myTurn)}</div>`;
   }
 
   /** Anlık sayı: açmadan önce dizili perlerin toplamı, açtıktan sonra elde kalan ceza (iOS scoreCard). */
@@ -394,7 +400,9 @@ export class Table101 extends TableBase {
     else if (r?.winner == null) title = g.deckCount ? 'El iptal' : 'Deste bitti';
     else title = r.winner === 0 ? 'Eli bitirdin!' : `${this.seat(r.winner).name} bitirdi`;
     return resultSheet({ title, subtitle: r?.notes.length ? r.notes.join(' · ') : 'Düşük puan iyidir',
-      rows: [0, 1, 2, 3].map((p) => [this.seat(p).name, r ? `${r.points[p]}` : '—', `${g.totals[p]}`]),
+      rows: [0, 1, 2, 3].map((p) => ({ name: this.seat(p).name, me: p === 0, win: r?.winner === p, tiles: this.sortedLeftovers(g.hands[p]),
+        tags: g.reasons(p), hand: r ? `${r.points[p]}` : '—', total: `${g.totals[p]}` })),
+      history: g.history, names: [0, 1, 2, 3].map((p) => this.seat(p).name), showHistory: this.showHistory, histTitle: 'Yazılan', chips: this.chipsLine(),
       columns: ['Bu el', 'Toplam'], button: g.phase === 'matchOver' ? 'Lobiye dön' : 'Sonraki el' });
   }
 }

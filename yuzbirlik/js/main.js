@@ -4,6 +4,7 @@ import { Lobby } from './ui/lobby.js';
 import { ClassicTable } from './ui/classic.js';
 import { Table101 } from './ui/table101.js';
 import { Login } from './ui/login.js';
+import { Tables } from './ui/tables.js';
 import { OnlineWait } from './ui/online-wait.js';
 import { Fullscreen } from './ui/fullscreen.js';
 import { Auth } from './net/auth.js';
@@ -64,25 +65,40 @@ function showLogin() {
   });
 }
 function showLobby() {
+  if (inviteCode && online) { const c = inviteCode; inviteCode = null; showTables('okey101', c); return; }
   Fullscreen.exit();   // oyundan çıkınca pencereye dön
-  lobby = new Lobby(stage, play, profile, online ? playOnline : null);
+  lobby = new Lobby(stage, (m) => play(m), profile, online ? (m) => showTables(m) : null);
+  lobby.onReturn = (m) => playOnline(m.mode, { kind: 'rejoin', id: m.id });
   lobby.onNickChange = () => { lobby.destroy(); lobby = null; showLogin(); };
 }
-function play(mode) {
+/** Davet linki: …/?kod=ABC23 */
+let inviteCode = new URLSearchParams(location.search).get('kod');
+let tables = null;
+function showTables(mode, code = '') {
+  Fullscreen.exit();
+  lobby?.destroy(); lobby = null;
+  const close = () => { tables.destroy(); tables = null; };
+  tables = new Tables(stage, mode, {
+    onBack: () => { close(); showLobby(); },
+    onSession: (o) => { close(); playOnline(mode, o); },
+    onBots: (o) => { close(); play(mode, o, () => showTables(mode)); },
+  }, { code });
+}
+function play(mode, opts = {}, after = showLobby) {
   Fullscreen.enter();   // ilk iş: tarayıcı yalnız tıklama anında izin verir
   lobby?.destroy(); lobby = null;
   Sound.unlock();
-  const back = () => showLobby();
-  if (mode === 'classic') new ClassicTable(stage, back);
-  else new Table101(stage, back);
+  const back = () => after();
+  if (mode === 'classic') new ClassicTable(stage, back, null, opts);
+  else new Table101(stage, back, null, opts);
 }
-function playOnline(mode) {
+function playOnline(mode, opts = {}) {
   Fullscreen.enter();
   lobby?.destroy(); lobby = null;
   Sound.unlock();
-  const back = () => showLobby();
-  new OnlineWait(stage, mode, (session) => {
-    if (mode === 'classic') new ClassicTable(stage, back, session);
+  const back = () => showTables(mode);
+  new OnlineWait(stage, mode, opts, (session) => {
+    if (session.mode === 'classic') new ClassicTable(stage, back, session);
     else new Table101(stage, back, session);
   }, back);
 }

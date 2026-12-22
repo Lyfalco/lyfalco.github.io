@@ -5,7 +5,7 @@ import { balanced } from './deal.js';
 
 export class ClassicGame {
   /** phase: 'draw' | 'discard' | 'handOver' | 'gameOver' */
-  constructor(seed, rotation = 0) {
+  constructor(seed, rotation = 0, startScore = 20) {
     this.rng = new SeededRNG(seed);
     this.rotation = rotation;
     this.dealer = (3 - rotation + 4) % 4;
@@ -17,7 +17,9 @@ export class ClassicGame {
     this.discards = [[], [], [], []];
     this.current = 0;
     this.phase = 'draw';
-    this.scores = [20, 20, 20, 20];
+    this.startScore = startScore;
+    this.scores = [startScore, startScore, startScore, startScore];
+    this.history = [];
     this.result = null;
     this.handNumber = 0;
     this.hadTurn = [false, false, false, false];
@@ -27,6 +29,14 @@ export class ClassicGame {
 
   get deckCount() { return this.deck.length; }
   topDiscard(p) { const d = this.discards[p]; return d.length ? d[d.length - 1] : null; }
+
+  /** Botun hamlesini önceden planlamak için bağımsız kopya. */
+  copy() {
+    const c = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+    for (const k of ['hands', 'discards']) c[k] = this[k].map((x) => x.slice());
+    for (const k of ['deck', 'scores', 'hadTurn', 'history']) c[k] = this[k].slice();
+    return c;
+  }
 
   startHand() {
     this.handNumber++;
@@ -62,7 +72,7 @@ export class ClassicGame {
     for (let q = 0; q < 4; q++) if (q !== p) this.scores[q] -= 1;
     if (this.scores.some((s) => s <= 0)) {   // gösterge de oyunu bitirebilir
       this.result = { winner: null, byOkey: false, byPairs: false, deltas: [0, 1, 2, 3].map((q) => (q === p ? 0 : -1)), finishTile: null };
-      this.phase = 'gameOver';
+      this.phase = 'gameOver'; this.history.push(this.scores.slice());
     }
   }
 
@@ -130,12 +140,12 @@ export class ClassicGame {
     const r = { winner: p, byOkey, byPairs, deltas: [0, 0, 0, 0], finishTile: tile };
     const loss = (byOkey ? 2 : 1) * (byPairs ? 2 : 1) * 2;
     for (let q = 0; q < 4; q++) if (q !== p) { r.deltas[q] = -loss; this.scores[q] -= loss; }
-    this.result = r;
+    this.result = r; this.history.push(this.scores.slice());
     this.phase = this.scores.some((s) => s <= 0) ? 'gameOver' : 'handOver';
   }
 
   endHandDraw() {
-    this.result = { winner: null, byOkey: false, byPairs: false, deltas: [0, 0, 0, 0], finishTile: null };
+    this.result = { winner: null, byOkey: false, byPairs: false, deltas: [0, 0, 0, 0], finishTile: null }; this.history.push(this.scores.slice());
     this.phase = 'handOver';
   }
 

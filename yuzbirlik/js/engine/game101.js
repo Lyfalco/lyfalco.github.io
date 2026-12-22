@@ -39,7 +39,7 @@ export class Game101 {
     this.indicatorTile = { id: -1, color: 0, number: 1 };
     this.deck = []; this.hands = [[], [], [], []]; this.discards = [[], [], [], []];
     this.table = []; this.opened = [null, null, null, null];
-    this.penalties = [0, 0, 0, 0]; this.totals = [0, 0, 0, 0];
+    this.penalties = [0, 0, 0, 0]; this.totals = [0, 0, 0, 0]; this.history = [];
     this.current = 0; this.phase = 'draw'; this.handNumber = 0; this.result = null;
     this.takenDiscard = null; this.laidThisTurn = false; this.openedThisTurn = false;
     this.lastEvent = null; this.nextMeldId = 1; this.lastError = null;
@@ -48,6 +48,15 @@ export class Game101 {
 
   get deckCount() { return this.deck.length; }
   topDiscard(p) { const d = this.discards[p]; return d.length ? d[d.length - 1] : null; }
+
+  /** Botun hamlesini önceden planlamak için bağımsız kopya. */
+  copy() {
+    const c = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+    for (const k of ['hands', 'discards']) c[k] = this[k].map((x) => x.slice());
+    for (const k of ['deck', 'opened', 'penalties', 'totals', 'history']) c[k] = this[k].slice();
+    c.table = this.table.map((m) => ({ ...m }));
+    return c;
+  }
 
   startHand() {
     this.handNumber++;
@@ -305,7 +314,31 @@ export class Game101 {
   closeHand(r) {
     for (let p = 0; p < 4; p++) { r.points[p] += this.penalties[p]; this.totals[p] += r.points[p]; }
     this.result = r;
+    this.history.push(r.points.slice());
     this.phase = this.handNumber >= this.rules.hands ? 'matchOver' : 'handOver';
+  }
+
+  /** El sonunda p'nin puanının nedenleri (Swift reasons ile aynı). */
+  reasons(p) {
+    const r = this.result; if (!r) return [];
+    const out = [], o = this.opened, v = this.handValue(p), w = r.winner;
+    const inHand = () => {
+      out.push(`Elde ${v.pts}`);
+      if (o[p].pairs) out.push('Çift ×2');
+    };
+    if (w !== null && w !== undefined) {
+      if (p === w) out.push(r.direct ? 'Elden bitti' : 'Bitirdi');
+      else if (!o[p]) out.push('Açmadı');
+      else if (!r.direct) inHand();
+      if (r.byOkey) out.push('Okeyle ×2');
+      if (o[w]?.pairs) out.push('Çiftle bitiş ×2');
+      if (p !== w && !r.direct && o[p] && v.okeys > 0) out.push(`Elde okey +${v.okeys * this.rules.penalty}`);
+    } else if (!this.deck.length && o.some((x) => x)) {
+      if (!o[p]) out.push('Açmadı');
+      else { inHand(); if (v.okeys > 0) out.push(`Elde okey +${v.okeys * this.rules.penalty}`); }
+    }
+    if (this.penalties[p] > 0) out.push(`Ceza +${this.penalties[p]}`);
+    return out;
   }
 
   nextHand() { if (this.phase === 'handOver') this.startHand(); }

@@ -5,26 +5,27 @@ import { flatImageName, faceTitle } from '../engine/core.js';
 
 export const tileImg = (name, w, extra = '') => `<img class="tile" src="${img(name)}" style="width:${w}px" draggable="false" alt="" ${extra}>`;
 
-export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 30, size = 40, photo = null }) {
+export function avatar({ initials, hue, level, active, turnStart, turnSeconds = 0, size = 40, photo = null }) {
   const elapsed = (Date.now() - turnStart) / 1000;
+  // süre yoksa (botlarla) halka dolu durur
   const ring = active ? `<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21.5" pathLength="100"
-      style="animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s"/></svg>` : '';
+      style="${turnSeconds ? `animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s` : 'animation:none'}"/></svg>` : '';
   return `<div class="avatar" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
     <span style="font-size:${size * 0.42}px">${esc(initials)}</span>${photo ? `<img class="photo" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${ring}
     <b class="lvl">${level}</b></div>`;
 }
 
-export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), attrs = '', photo = null }) {
-  return `<div class="pcard glass ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
-    ${avatar({ initials, hue, level, active, turnStart, photo })}
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, say = null, below = false }) {
+  return `<div class="pcard glass ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
+    ${say ? `<div class="saybub ${below ? 'below' : ''}">${esc(say)}</div>` : ''}${avatar({ initials, hue, level, active, turnStart, turnSeconds, photo })}
     <div class="ptext"><div class="pname">${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
     ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div></div>`;
 }
 
-export function discardSlot({ tile, count, active = false, attrs = '' }) {
+export function discardSlot({ tile, count, active = false, attrs = '', pile = null }) {
   const inner = tile ? `<div class="dtile">${count > 1 ? `<img class="tile under" src="${img(flatImageName(tile))}" draggable="false" alt="">` : ''}
       <img class="tile top" src="${img(flatImageName(tile))}" draggable="false" alt=""></div>` : '';
-  return `<div class="dslot ${active ? 'active' : ''}" ${attrs}>${inner}${count > 1 ? `<b class="dcount">${count}</b>` : ''}</div>`;
+  return `<div class="dslot ${active ? 'active' : ''}" ${attrs}>${inner}${count > 1 ? `<b class="dcount" ${pile !== null ? `data-act="pile" data-p="${pile}"` : ''}>${count}</b>` : ''}</div>`;
 }
 
 /** Katlı deste (kutu yok; çekme sırası sendeyse altta nefes alan altın parıltı). */
@@ -98,13 +99,40 @@ export function confirmCard(a) {
       <div class="cbtns">${gameButton({ title: 'Vazgeç', ic: 'xmark', act: 'askCancel' })}${gameButton({ title: a.confirm, ic: 'arrow.up.forward', primary: true, act: 'askConfirm' })}</div></div></div></div>`;
 }
 
-export function resultSheet({ title, subtitle, rows, columns, button }) {
+/** El sonu tablosu. rows: { name, me, win, tiles, tags, hand, total }; history: [[4 sayı]]; chips: "+2.000 çip" gibi ya da null. */
+export function resultSheet({ title, subtitle, rows, columns, button, history = [], names = [], showHistory = false, chips = null, histTitle = '' }) {
+  const small = (t) => `<img src="${img(flatImageName(t))}" draggable="false" alt="">`;
+  const body = showHistory
+    ? `<div class="rhist"><div class="rhrow head"><span>${esc(histTitle)}</span>${names.map((n) => `<span>${esc(n)}</span>`).join('')}</div>
+        <div class="rhbody">${history.map((h, i) => `<div class="rhrow"><span>${i + 1}. el</span>${h.map((v) => `<span>${v}</span>`).join('')}</div>`).join('')}</div></div>`
+    : `<div class="rrows"><div class="rrow head"><span></span><span></span><span></span><span>${esc(columns[0])}</span><span>${esc(columns[1])}</span></div>
+      ${rows.map((r) => `<div class="rrow ${r.me ? 'me' : ''} ${r.win ? 'win' : ''}"><span class="rn">${esc(r.name)}</span>
+        <span class="rtiles">${r.tiles.length ? r.tiles.map(small).join('') : '<em>elinde taş kalmadı</em>'}</span>
+        <span class="rtags">${r.tags.map((t) => `<b>${esc(t)}</b>`).join('')}</span><span class="rv">${esc(r.hand)}</span><span class="rg">${esc(r.total)}</span></div>`).join('')}</div>`;
   return `<div class="overlay result"><div class="dim"></div><div class="rsheet glass strong">
     <div class="rtitle">${esc(title)}</div>${subtitle ? `<div class="rsub">${esc(subtitle)}</div>` : ''}
-    <div class="rgrid"><span></span><span class="rh">${esc(columns[0])}</span><span class="rh">${esc(columns[1])}</span>
-    ${rows.map((r) => `<span class="rn">${esc(r[0])}</span><span>${esc(r[1])}</span><span class="rg">${esc(r[2])}</span>`).join('')}</div>
-    <div class="rbtn">${gameButton({ title: button, ic: 'arrow.right', primary: true, act: 'resultNext' })}</div></div></div>`;
+    ${chips ? `<div class="rchips">${icon('circle.hexagongrid.circle.fill', 15)}<span>${esc(chips)}</span></div>` : ''}${body}
+    <div class="rbtns">${history.length ? gameButton({ title: showHistory ? 'Bu el' : 'Bütün eller', ic: 'square.on.square', act: 'histToggle' }) : ''}
+      ${gameButton({ title: button, ic: 'arrow.right', primary: true, act: 'resultNext' })}</div></div></div>`;
 }
+
+export const SAYS = ['Selam!', 'Kolay gelsin', 'Güzel el!', 'Hadi ama…', 'Bravo!', 'Şans işte', 'Teşekkürler', 'Görüşürüz', '😀', '👏', '😅', '🔥'];
+
+/** Masa penceresi (mesaj, menü, kurallar, atılan taşlar, çıkış onayı). */
+export function panel(title, body, cls = '') {
+  return `<div class="overlay mpanel"><div class="dim" data-act="panelClose"></div><div class="mbox glass strong ${cls}">
+    <div class="mhead"><b>${esc(title)}</b><button data-act="panelClose" aria-label="Kapat">${icon('xmark', 13)}</button></div>${body}</div></div>`;
+}
+
+export const RULES_TEXT = {
+  classic: ['14 taş; başlayan 15 alır, taş atarak başlar.', 'Seri: aynı renk, ardışık en az 3 taş (12-13-1 olur, 13-1-2 olmaz). Grup: aynı sayı, 3-4 farklı renk.',
+    '15. taşı atınca kalan 14 taşın hepsi perdeyse ya da 7 çiftse bitirirsin.', 'Bitiş: rakipler −2. Okey atarak ya da çiftle −4, ikisi birden −8.',
+    'Gösterge taşın varsa ilk turunda, taş çekmeden göster: rakipler −1.', 'Biri 0’a inince oyun biter, en yüksek puan kazanır.'],
+  okey101: ['21 taş; başlayan 22 alır. Perlerin toplamı 101 ya da 5 çift olunca açarsın.', 'Yandan aldığın taşı o tur kullanmalısın; kullanamazsan geri koyup desteden çekersin.',
+    'Açtıktan sonra masadaki perlere taş işleyebilirsin. Seri yalnız iki ucundan uzar, masadaki okey yerinde kalır.', 'Ceza +101: okey atmak, masaya işlenebilecek taşı atmak, açmış olup elde okey bırakmak.',
+    'Bitiren −101 yazar. Açmayan 202, açan elindeki sayıyı yazar; çiftle açan iki katını.', 'Okey atarak ya da çiftle bitiş bütün puanları ikiye katlar. Kimse açmamışken tek turda bitiren elden biter: rakipler 404.',
+    'Deste biterse eller sayılır. En düşük toplam kazanır.'],
+};
 
 export function infoChip(content, lit = false, attrs = '') {
   return `<div class="ichip ${lit ? 'lit' : ''}" ${attrs}>${content}</div>`;

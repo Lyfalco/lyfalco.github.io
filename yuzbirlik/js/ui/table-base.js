@@ -4,10 +4,22 @@ import { Fullscreen } from './fullscreen.js';
 import { CONTENT, STAGE, rackWidth, img, toStage, Sound, haptic, SEATS, seatHue } from './base.js';
 import { encodeMove, decodeMove } from '../engine/moves.js';
 import { RackView, RackLayout } from './rack.js';
-import { toast, confirmCard } from './components.js';
+import { toast, confirmCard, gameButton, panel, SAYS, RULES_TEXT } from './components.js';
+import { flatImageName } from '../engine/core.js';
+import { icon } from './base.js';
+import { Wallet } from '../net/wallet.js';
+
+export const chipText = (n) => n.toLocaleString('tr-TR');
 
 export class TableBase {
-  constructor(host, onExit) {
+  /** opts: { stake, len } — botlarla masada giriş çipi ve uzunluk; online'da oturumdan gelir. */
+  constructor(host, onExit, online = null, opts = {}) {
+    this.opts = online ? { stake: online.stake, len: online.len } : { stake: 0, ...opts };
+    this.tableKey = online ? online.tableId : `bot-${Date.now()}-${Math.random()}`;
+    this.says = {}; this.panelName = null; this.showHistory = false; this.muted = localStorage.getItem('mesajKapali') === '1';
+    if (this.opts.stake > 0) Wallet.once(`giris-${this.tableKey}`, { chips: -this.opts.stake });
+    this.openedAt = Date.now();
+    this.ticker = setInterval(() => this.tick(), 1000);
     this.onExitCb = onExit;
     this.w = CONTENT.w; this.h = CONTENT.h; this.ext = STAGE.side * 0.5;
     this.rw = rackWidth(this.w, this.h, this.ext);
@@ -83,12 +95,13 @@ export class TableBase {
 
   render() {
     this.renderLayer();
-    this.pillEl.innerHTML = this.statusPill();
+    this.pillEl.innerHTML = this.statusPill(this.timeWarn());
     this.p0El.innerHTML = this.player(0, true);
     this.actEl.innerHTML = this.actions();
     this.toastEl.innerHTML = this.toastMsg ? `<div class="toastpos" style="top:${this.h * this.toastY}px">${toast(this.toastMsg.text, this.toastMsg.warning)}</div>` : '';
     let over = this.resultHTML();
     if (this.ask) over += confirmCard(this.ask);
+    over += this.panelHTML();
     if (this.overEl.innerHTML !== over) this.overEl.innerHTML = over;
     this.rack.set(this.rackProps());
     this.renderPull();
@@ -116,9 +129,68 @@ export class TableBase {
 
   get selectedTile() { const id = this.selected ?? this.fresh; return this.hand.find((t) => t.id === id) ?? null; }
 
-  commonAct(name) {
+  // ---- süre (online): son 10 saniyede uyarı; dolunca ev sahibi senin yerine oynar
+  get turnLimit() { return this.online ? this.timeoutSec : 0; }
+  timeWarn() {
+    if (!this.online || !this.game || !this.myTurn) return null;
+    const left = Math.ceil(this.turnLimit - (Date.now() - this.turnStart) / 1000);
+    return left <= 10 ? `Süren bitiyor · ${Math.max(0, left)}` : null;
+  }
+  tick() {
+    const w = this.timeWarn();
+    if (w) { this.pillEl.innerHTML = this.statusPill(w); haptic(15); }
+  }
+
+  // ---- hazır mesajlar
+  showSay(p, i) {
+    if (p !== 0 && this.muted) return;
+    const text = SAYS[i]; if (!text) return;
+    this.says[p] = text; this.render();
+    setTimeout(() => { if (this.says[p] === text) { delete this.says[p]; if (!this.stopped) this.render(); } }, 3500);
+  }
+
+  needsLeaveAsk() { return !this.isOver() && (this.opts.stake > 0 || !!this.online); }
+
+  /** Oyun bitti: ödül ve istatistik (bir kez). Kazanan dört girişin tamamını alır. */
+  settle() {
+    if (!this.isOver()) return;
+    const win = this.game.leader === 0;
+    Wallet.once(`son-${this.tableKey}`, { chips: win ? this.opts.stake * 4 : 0, games: 1, wins: win ? 1 : 0 });
+  }
+  chipsLine() {
+    if (!this.isOver() || !this.opts.stake) return null;
+    return this.game.leader === 0 ? `+${chipText(this.opts.stake * 4)} çip kazandın` : `${chipText(this.opts.stake)} çiplik giriş kazanana gitti`;
+  }
+
+  panelHTML() {
+    switch (this.panelName) {
+      case 'chat': return panel('Mesaj gönder', `<div class="saygrid">${SAYS.map((t, i) => `<button data-act="say" data-i="${i}" class="${i >= 8 ? 'emo' : ''}">${t}</button>`).join('')}</div>`);
+      case 'gear': return panel('Masa', `<div class="mlist">
+          ${gameButton({ title: Sound.musicOn ? 'Müzik: açık' : 'Müzik: kapalı', ic: Sound.musicOn ? 'music.note' : 'music.note.slash', act: 'music' })}
+          ${gameButton({ title: Sound.effectsOn ? 'Ses: açık' : 'Ses: kapalı', ic: Sound.effectsOn ? 'speaker.wave.2.fill' : 'speaker.slash.fill', act: 'effects' })}
+          ${this.online ? gameButton({ title: this.muted ? 'Mesajlar: kapalı' : 'Mesajlar: açık', ic: 'bubble.left.fill', act: 'mute' }) : ''}
+          ${gameButton({ title: 'Kurallar', ic: 'info.circle.fill', act: 'rules' })}
+          ${gameButton({ title: 'Masadan çık', ic: 'chevron.left', act: 'back' })}</div>`);
+      case 'rules': return panel('Kurallar', `<ul class="mrules">${RULES_TEXT[this.modeName].map((t) => `<li>${t}</li>`).join('')}</ul>`, 'wide');
+      case 'pile': return panel(this.pileOf === 0 ? 'Attığın taşlar' : `${this.seat(this.pileOf).name}: attığı taşlar`,
+        `<div class="mpile">${this.game.discards[this.pileOf].slice().reverse().map((t) => `<img src="${img(flatImageName(t))}" alt="" draggable="false">`).join('')}</div><div class="mnote">En son atılan başta</div>`, 'wide');
+      case 'leave': return panel('Masadan çıkılsın mı?', `<div class="mmsg">${this.opts.stake ? `Çıkarsan ${chipText(this.opts.stake)} çiplik girişin geri verilmez. ` : ''}${this.online ? 'Sen yokken yerine bot oynar; oyun sürerken lobiden masana dönebilirsin.' : ''}</div>
+          <div class="mrow">${gameButton({ title: 'Kal', ic: 'xmark', act: 'panelClose' })}${gameButton({ title: 'Çık', ic: 'arrow.right', primary: true, act: 'leaveNow' })}</div>`);
+      default: return '';
+    }
+  }
+
+  commonAct(name, el) {
     switch (name) {
-      case 'back': this.exit(); return true;
+      case 'back': if (this.needsLeaveAsk()) { this.panelName = 'leave'; this.render(); } else this.exit(); return true;
+      case 'leaveNow': this.exit(); return true;
+      case 'panelClose': this.panelName = null; this.render(); return true;
+      case 'rules': this.panelName = 'rules'; this.render(); return true;
+      case 'chat': this.panelName = 'chat'; this.render(); return true;
+      case 'mute': this.muted = !this.muted; localStorage.setItem('mesajKapali', this.muted ? '1' : '0'); this.render(); return true;
+      case 'say': { const i = Number(el.dataset.i); this.panelName = null; this.showSay(0, i); this.online?.say(i); return true; }
+      case 'pile': this.pileOf = Number(el.dataset.p); this.panelName = 'pile'; this.render(); return true;
+      case 'histToggle': this.showHistory = !this.showHistory; this.render(); return true;
       case 'fullscreen': Fullscreen.toggle(); return true;
       case 'music': Sound.toggleMusic(); return true;
       case 'effects': Sound.toggleEffects(); return true;
@@ -126,7 +198,7 @@ export class TableBase {
       case 'sortPairs': this.autoArrange(true); this.render(); return true;
       case 'askCancel': this.ask = null; this.render(); return true;
       case 'askConfirm': { const a = this.ask; this.ask = null; this.discard(a.tile, true); return true; }
-      case 'gear': return true;
+      case 'gear': this.panelName = 'gear'; this.render(); return true;
       default: return false;
     }
   }
@@ -143,6 +215,8 @@ export class TableBase {
     if (!online) return;
     online.onMove = (s, json) => this.remote(s, json);
     online.onReset = () => this.reset();
+    online.onHost = () => { if (this.game) this.scheduleBots(); };
+    online.onSay = (s, i) => { const p = online.local(s); if (p !== 0) this.showSay(p, i); };
   }
 
   /** Yerel koltuk p'nin hamlesini gönder. */
@@ -154,13 +228,16 @@ export class TableBase {
     const p = this.online.local(s);
     const wasOpen = this.game.opened ? this.game.opened[p] !== null : false;
     if (this.game.lastEvent !== undefined) this.game.lastEvent = null;
+    const f = this.flyInfo(m, p);
     if (!this.applyMove(this.game, m, p)) return false;
     if (m.t !== 'next') Sound.tile(p !== 0);
     if (m.t === 'next') { this.layout.slots.fill(null); this.autoArrange(false); this.lastHand = new Set(this.hand.map((t) => t.id)); }
-    this.announce?.(p, wasOpen);
-    if (m.t === 'discard') this.turnStart = Date.now();
-    if (this.isOver()) this.online.finish();
+    this.announce?.(p, wasOpen, m);
+    if (m.t === 'discard' || m.t === 'next') this.turnStart = Date.now();
+    if (m.t === 'next') this.showHistory = false;
+    if (this.isOver()) { this.settle(); this.online.finish(); }
     this.syncHand(); this.render(); this.scheduleBots();
+    if (Date.now() - this.openedAt > 1500) this.fly(f);   // masaya dönüşte eski hamleler uçmaz
     return true;
   }
 
@@ -173,7 +250,7 @@ export class TableBase {
 
   /** Masadaki koltuk bilgisi: çevrimdışı sabit botlar, online gerçek adlar. */
   seat(p) {
-    if (!this.online) return SEATS[p];
+    if (!this.online) return p === 0 ? { ...SEATS[0], level: Wallet.level } : SEATS[p];
     const i = this.online.seats[this.online.global(p)];
     if (p === 0) return { ...SEATS[0], level: i.level };
     return { name: i.name, initials: (i.name || '?').slice(0, 1).toLocaleUpperCase('tr'), hue: seatHue(i.name), level: i.level, bot: i.bot, away: !i.online };
@@ -185,12 +262,13 @@ export class TableBase {
     if (!o.isHost) return false;
     const i = o.seats[o.global(p)];
     if (i.bot || !i.online) return true;
-    return Date.now() - o.lastMoveAt > this.timeoutSec * 1000;   // süre doldu: ev sahibi otomatik oynar
+    return Date.now() - this.turnStart > (this.timeoutSec + 1) * 1000;   // süre doldu: ev sahibi otomatik oynar
   }
 
   exit() {
     this.online?.leave();
     this.stopped = true;
+    clearInterval(this.ticker);
     clearTimeout(this.botTimer); clearTimeout(this.toastTimer);
     Sound.listeners.delete(this.soundListener);
     Sound.stopMusic();
@@ -198,10 +276,106 @@ export class TableBase {
     this.onExitCb();
   }
 
+  // ---- taş hareketi: rakibin çektiği, aldığı, attığı ve indirdiği taş masada uçar
+  /** Hamleden önce: uçacak taşlar. */
+  flyInfo(m, p) {
+    const g = this.game, find = (id) => g.hands[p].find((t) => t.id === id);
+    switch (m.t) {
+      case 'draw': return { kind: 'draw', p, name: 'duz_arka' };
+      case 'take': { const t = g.topDiscard((p + 3) % 4); return t ? { kind: 'take', p, name: flatImageName(t) } : null; }
+      case 'discard': case 'finish': { const t = find(m.id); return t ? { kind: 'discard', p, name: flatImageName(t) } : null; }
+      case 'open': case 'openPairs': return { kind: 'meld', p, before: new Set(g.table.map((x) => x.id)) };
+      case 'lay': return { kind: 'meld', p, before: new Set(g.table.map((x) => x.id)) };
+      case 'add': { const t = find(m.id); return t ? { kind: 'add', p, name: flatImageName(t), meld: m.meld } : null; }
+      default: return null;
+    }
+  }
+  /** Uçan taş yuvaya inene dek yuvada bir önceki taş görünür. */
+  shownTop(p) { const d = this.game.discards[p], n = d.length - (this.landing?.has(p) ? 1 : 0); return n > 0 ? d[n - 1] : null; }
+  shownCount(p) { return this.game.discards[p].length - (this.landing?.has(p) ? 1 : 0); }
+
+  spot(sel) {
+    const el = this.root.querySelector(sel); if (!el) return null;
+    const r = el.getBoundingClientRect(), a = toStage(r.left, r.top), b = toStage(r.right, r.bottom);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: Math.abs(b.x - a.x) };
+  }
+  ghost(name, from, to, { w0 = 34, w1 = 34, ms = 430, delay = 0, fadeOut = false } = {}) {
+    if (!from || !to) return Promise.resolve();
+    const el = document.createElement('img');
+    el.src = img(name); el.className = 'ghost'; el.draggable = false; el.style.width = `${w1}px`;
+    this.root.appendChild(el);
+    const k = w0 / w1, mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 16 };
+    const at = (q, s) => `translate(${q.x}px,${q.y}px) translate(-50%,-50%) scale(${s})`;
+    const a = el.animate([
+      { transform: at(from, k), opacity: fadeOut ? 1 : 0.3 },
+      { transform: at(mid, (k + 1) / 2 * 1.12), opacity: 1, offset: 0.5 },
+      { transform: at(to, 1), opacity: fadeOut ? 0.15 : 1 }], { duration: ms, delay, easing: 'cubic-bezier(.35,.05,.3,1)', fill: 'both' });
+    return a.finished.catch(() => {}).then(() => el.remove());
+  }
+  /** Hamleden sonra: uçur. Beklenebilir. */
+  async fly(f) {
+    if (!f || f.p === 0 || this.stopped || document.hidden) return;
+    const me = this.spot(`[data-seat="${f.p}"] .avatar`);
+    if (f.kind === 'draw') await this.ghost(f.name, this.spot('[data-act="deck"]'), me, { w0: 38, w1: 24, fadeOut: true });
+    else if (f.kind === 'take') await this.ghost(f.name, this.spot(`[data-disc="${(f.p + 3) % 4}"]`), me, { w0: 42, w1: 26, fadeOut: true });
+    else if (f.kind === 'discard') {
+      this.landing = this.landing ?? new Set(); this.landing.add(f.p); this.renderLayer();
+      await this.ghost(f.name, me, this.spot(`[data-disc="${f.p}"]`), { w0: 24, w1: 42 });
+      this.landing.delete(f.p); if (!this.stopped) this.render();
+    } else if (f.kind === 'add') {
+      const to = this.spot(`[data-meld="${f.meld}"]`);
+      await this.ghost(f.name, me, to, { w0: 24, w1: 28 });
+    } else if (f.kind === 'meld') {
+      const fresh = this.game.table.filter((x) => !f.before.has(x.id));
+      await Promise.all(fresh.map((m, i) => {
+        const el = this.root.querySelector(`[data-meld="${m.id}"]`), to = this.spot(`[data-meld="${m.id}"]`);
+        el?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: 430 + i * 140, fill: 'backwards' });
+        return this.ghost(flatImageName(m.tiles[m.tiles.length >> 1]), me, to, { w0: 24, w1: 28, delay: i * 140 });
+      }));
+    }
+  }
+
+  /** Bot hamleleri arasındaki düşünme süresi (ms). Gerçek oyuncu gibi: önce çeker, bakar, sonra atar. */
+  pace(m) {
+    const r = (a, b) => a + Math.random() * (b - a);
+    switch (m.t) {
+      case 'draw': case 'take': return r(700, 1300);
+      case 'open': case 'openPairs': return r(1000, 1700);
+      case 'lay': case 'add': return r(550, 850);
+      case 'discard': return r(900, 1700);
+      case 'finish': return 1100;
+      default: return 600;
+    }
+  }
+  async pacedBot(g, p) {
+    this.pacing = true;
+    const gone = () => this.stopped || this.game !== g || g.current !== p;
+    try {
+      for (const m of this.planBot(g, p)) {
+        await new Promise((x) => setTimeout(x, this.pace(m)));
+        if (gone()) return;
+        const wasOpen = g.opened ? g.opened[p] !== null : false, f = this.flyInfo(m, p);
+        if (g.lastEvent !== undefined) g.lastEvent = null;
+        if (!this.applyMove(g, m, p)) return;
+        this.send(p, m); Sound.tile(p !== 0);
+        this.announce?.(p, wasOpen, m);
+        if (m.t === 'discard' || m.t === 'finish') this.turnStart = Date.now();
+        if (this.isOver()) { this.settle(); this.online?.finish(); }
+        this.syncHand();
+        if (f?.kind === 'discard' && p !== 0) (this.landing = this.landing ?? new Set()).add(p);
+        this.render();
+        await this.fly(f);
+      }
+    } finally {
+      this.pacing = false; this.landing?.clear();
+      if (!this.stopped) { this.render(); this.scheduleBots(); }
+    }
+  }
+
   // ---- botlar (çevrimdışı: hep; online: yalnız ev sahibi, bot koltukları ve süresi dolanlar)
   scheduleBots() {
     clearTimeout(this.botTimer);
-    if (this.stopped) return;
+    if (this.stopped || this.pacing) return;
     const g = this.game;
     if (this.online && g.phase === 'handOver') {
       // el sonu: ev sahibi 10 sn sonra sonraki eli başlatır
@@ -218,14 +392,15 @@ export class TableBase {
       return;
     }
     this.botTimer = setTimeout(() => {
-      if (this.stopped || this.game !== g || g.current !== p) return;
+      if (this.stopped || this.pacing || this.game !== g || g.current !== p) return;
+      if (!self && !(oto > 0 && g.deckCount > oto)) { this.pacedBot(g, p); return; }
       this.botPlay(g, p);
       this.turnStart = Date.now();
-      if (this.isOver()) this.online?.finish();
+      if (this.isOver()) { this.settle(); this.online?.finish(); }
       this.syncHand();
       this.render();
       this.scheduleBots();
-    }, self || (oto > 0 && g.deckCount > oto) ? 120 : this.botDelay);
+    }, 120);
   }
 
   // ---- ortadan / soldan sürükleyerek çekme

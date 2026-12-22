@@ -1,5 +1,7 @@
 // LobbyView.swift'in web karşılığı.
 import { icon, esc, seatHue, Sound } from './base.js';
+import { Wallet, DAILY } from '../net/wallet.js';
+import { OnlineSession } from '../net/online.js';
 import { tileImg, playerCard, gameButton, toast } from './components.js';
 
 const tile = (c, n) => `duz_${['kirmizi', 'sari', 'mavi', 'siyah'][c]}-${n}`;
@@ -26,6 +28,8 @@ export class Lobby {
       if (!a || a.disabled) return;
       Sound.unlock();
       const [kind, mode] = a.dataset.act.split(':');
+      if (kind === 'daily') { if (Wallet.claimDaily()) this.say(`Günlük hediyen: +${DAILY.toLocaleString('tr-TR')} çip`); return; }
+      if (kind === 'return') { this.onReturn?.(this.last); return; }
       if (kind === 'nick') { this.onNickChange?.(); return; }
       if (kind === 'bots') this.onPlay(mode);
       if (kind === 'online') {
@@ -34,6 +38,7 @@ export class Lobby {
       }
     });
     this.render();
+    if (onOnline) OnlineSession.last().then((m) => { if (m && this.root.isConnected) { this.last = m; this.render(); } });
   }
 
   say(t) {
@@ -45,14 +50,15 @@ export class Lobby {
     const p = this.profile;
     this.root.innerHTML = `<div class="tbg dim35"></div><div class="lcontent">
       <div class="lhead"><div><div class="brand">YÜZBİRLİK</div><div class="brandsub">Okey · 101 · Batak</div></div><div class="sp"></div>
-        <div class="chips glass">${icon('circle.hexagongrid.circle.fill', 16, 'style="color:var(--gold)"')}<b>${p.chips.toLocaleString('tr-TR')}</b></div>
-        <button class="pcbtn" data-act="nick:" title="Ad ve giriş">${playerCard({ name: p.name, detail: p.guest ? 'Misafir' : `Seviye ${p.level}`, initials: p.name.slice(0, 1), hue: seatHue(p.name), level: p.level, photo: p.photo })}</button></div>
+        <div class="chips glass">${icon('circle.hexagongrid.circle.fill', 16, 'style="color:var(--gold)"')}<b>${Wallet.chips.toLocaleString('tr-TR')}</b>${Wallet.dailyReady ? `<button class="daily" data-act="daily:">${icon('gift.fill', 12)}<span>+${DAILY.toLocaleString('tr-TR')}</span></button>` : ''}</div>
+        <button class="pcbtn" data-act="nick:" title="Ad ve giriş">${playerCard({ name: p.name, detail: `Seviye ${Wallet.level} · ${Wallet.wins} galibiyet`, initials: p.name.slice(0, 1), hue: seatHue(p.name), level: Wallet.level, photo: p.photo })}</button></div>
       <div class="lcards">
         ${modeCard({ title: 'Okey', subtitle: 'Klasik · 4 kişi · 14 taş', detail: 'Perleri diz, 15. taşı at, bitir. 20 puandan geri sayım.', tiles: [tile(0, 7), tile(2, 7), tile(3, 7)], mode: 'classic' })}
-        ${modeCard({ title: '101 Okey', subtitle: '101 ile aç · 7 el', detail: '101 sayı ya da 5 çiftle aç, masaya işle, en düşük puan kazanır.', tiles: [tile(1, 10), tile(1, 11), tile(1, 12)], highlight: true, mode: 'okey101' })}
+        ${modeCard({ title: '101 Okey', subtitle: '101 ile aç · 1–7 el', detail: '101 sayı ya da 5 çiftle aç, masaya işle, en düşük puan kazanır.', tiles: [tile(1, 10), tile(1, 11), tile(1, 12)], highlight: true, mode: 'okey101' })}
         ${modeCard({ title: 'Batak', subtitle: 'Yakında', detail: 'İhaleli, eşli ve tekli batak sonraki sürümde.', tiles: [], locked: true, mode: 'batak' })}
       </div>
-      <div class="lfoot">Online Oyna gerçek oyuncularla eşleştirir; boş koltuklar botla dolar</div>
+      <div class="lfoot">${this.last ? '' : 'Online Oyna: açık masalar, masa kur, arkadaşınla kodla oyna'}</div>
+      ${this.last ? `<button class="retbar" data-act="return:">${icon('arrow.uturn.backward', 13)}<span>Yarım kalan masana dön</span></button>` : ''}
       ${this.msg ? `<div class="ltoast">${toast(this.msg)}</div>` : ''}</div>`;
   }
 

@@ -257,12 +257,12 @@ export class Table101 extends TableBase {
     const g = this.game, w = this.w, h = this.h;
     const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
     const rackTop = h - this.rw * RACK.resH / RACK.resW - 2;
-    const pillY = rackTop - 13;
+    const pillY = rackTop - 16;
     this.pillY = pillY;
     // oyuncular ve atılan taşlar kenara yanaşır, orta masa genişler
     // yan sütun (yukarıdan aşağı): atılan taş, oyuncu, atılan taş
     const seatX = 28, discTop = 81, discBottom = h - 163, seatY = (discTop + discBottom) / 2;
-    const boardTop = h * 0.085 + 23, boardBottom = pillY - 14;
+    const boardTop = h * 0.085 + 23, boardBottom = pillY - 13;
     this.layer.innerHTML = [
       pos(w * 0.5, h * 0.085, this.player(2, false)),
       pos(seatX, seatY, this.player(3, true)),

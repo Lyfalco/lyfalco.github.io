@@ -7,6 +7,7 @@ import { RackView, RackLayout } from './rack.js';
 import { toast, confirmCard, gameButton, panel, SAYS, emojiImg, RULES_TEXT } from './components.js';
 import { flatImageName } from '../engine/core.js';
 import { icon } from './base.js';
+import { edgeLight } from './edge-light.js';
 import { Wallet } from '../net/wallet.js';
 
 export const chipText = (n) => n.toLocaleString('tr-TR');
@@ -58,6 +59,9 @@ export class TableBase {
     });
     this.root.querySelector('.rackslot').appendChild(this.rack.el);
     this.rack.el.style.zIndex = 5;
+    // sıra sendeyken ıstakanın kenarında dolaşan altın ışık
+    this.turnLight = edgeLight(this.rw, this.rack.m.height);
+    this.root.querySelector('.rackslot').prepend(this.turnLight.el);
 
     this.root.addEventListener('click', (e) => {
       if (this.suppressClick) { this.suppressClick = false; return; }
@@ -96,6 +100,7 @@ export class TableBase {
 
   render() {
     this.renderLayer();
+    this.turnLight.set(this.myTurn && !this.isOver());
     this.pillEl.innerHTML = this.statusPill(this.timeWarn());
     this.p0El.innerHTML = this.player(0, true);
     this.actEl.innerHTML = this.actions();

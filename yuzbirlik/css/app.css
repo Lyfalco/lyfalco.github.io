@@ -528,3 +528,18 @@ img { -webkit-user-drag: none; }
 .emo3d { display: inline-block; vertical-align: middle; }
 .saybub.emo { padding: 5px 8px; line-height: 0; }
 .rtitle .emo3d { margin-right: 8px; margin-top: -5px; }
+/* kenar ışığı (edge-light.js) */
+.rackslot { position: relative; }
+.edge-light { position: absolute; pointer-events: none; opacity: 0; transition: opacity .35s; }
+.edge-light.on { opacity: 1; }
+.edge-light svg { display: block; overflow: visible; }
+.edge-light rect { fill: none; stroke: #f7cc75; stroke-width: 2; stroke-linecap: round; }
+.edge-light .ring { opacity: .38; stroke-width: 1.5; }
+.edge-light .b { stroke-dasharray: var(--l) calc(100 - var(--l)); animation: edge-lap 4.6s linear infinite paused; }
+.edge-light.on .b { animation-play-state: running; }
+.edge-light .glow { stroke-width: 9; opacity: .17; }
+.edge-light .tail { stroke-width: 2.4; opacity: .5; }
+.edge-light .mid { stroke-width: 3; opacity: .8; }
+.edge-light .head { stroke: #fff3d2; stroke-width: 3.4; }
+@keyframes edge-lap { from { stroke-dashoffset: var(--l); } to { stroke-dashoffset: calc(var(--l) - 100); } }
+@media (prefers-reduced-motion: reduce) { .edge-light .b { display: none; } .edge-light .ring { opacity: .85; stroke-width: 2.4; } }

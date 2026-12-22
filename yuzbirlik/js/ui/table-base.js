@@ -1,7 +1,7 @@
 // İki masanın ortak iskeleti: zemin, alt sıra (oyuncu · ıstaka · düğmeler), ortadan/soldan sürükleyerek çekme
 // (TablePull.swift), bildirim, onay, ses düğmeleri, botların zamanlaması.
 import { Fullscreen } from './fullscreen.js';
-import { CONTENT, STAGE, rackWidth, img, toStage, Sound, haptic, SEATS, seatHue, FELTS, felt } from './base.js';
+import { CONTENT, STAGE, rackWidth, rackWidth101, ACTS101, img, toStage, Sound, haptic, SEATS, seatHue, FELTS, felt } from './base.js';
 import { encodeMove, decodeMove } from '../engine/moves.js';
 import { RackView, RackLayout } from './rack.js';
 import { toast, confirmCard, gameButton, panel, SAYS, RULES_TEXT } from './components.js';
@@ -22,13 +22,14 @@ export class TableBase {
     this.ticker = setInterval(() => this.tick(), 1000);
     this.onExitCb = onExit;
     this.w = CONTENT.w; this.h = CONTENT.h; this.ext = STAGE.side * 0.5;
-    this.rw = rackWidth(this.w, this.h, this.ext);
+    const is101 = this.kind === 't101';
+    this.rw = (is101 ? rackWidth101 : rackWidth)(this.w, this.h, this.ext);
     this.root = document.createElement('div');
     this.root.className = `table ${this.kind}`;
     this.root.innerHTML = `<div class="tbg"></div><div class="content" style="left:${CONTENT.x}px;width:${this.w}px;height:${this.h}px">
       <div class="layer"></div>
       <div class="pillslot"></div><div class="bottom"><div class="brow" style="width:${this.w + this.ext * 2}px">
-        <div class="p0slot"></div><div class="rackslot"></div><div class="actslot" style="width:104px"></div></div></div>
+        <div class="p0slot"></div><div class="rackslot"></div><div class="actslot" style="width:${is101 ? ACTS101 : 104}px"></div></div></div>
       <div class="toastslot"></div><div class="overslot"></div></div><div class="pull"></div>`;
     host.appendChild(this.root);
     this.layer = this.root.querySelector('.layer');

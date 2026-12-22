@@ -14,6 +14,10 @@ export const CONTENT = { x: STAGE.side + STAGE.pad, w: STAGE.W - 2 * (STAGE.side
 /** Screen.rackWidth */
 export const rackWidth = (w, h, extra) => Math.max(300, Math.min(w + extra * 2 - (64 + 104 + 2 * 10 + 6), h * 1.66));
 
+/** 101: ıstaka küçük, orta masa büyük (Screen.rackWidth101). Düğmeler ıstakanın yanında iki sütun. */
+export const ACTS101 = 214;
+export const rackWidth101 = (w, h, extra) => Math.max(280, Math.min(w + extra * 2 - (64 + ACTS101 + 2 * 10 + 6), h * 1.4));
+
 export function hsb(h, s, b) {
   const i = Math.floor(h * 6), f = h * 6 - i;
   const p = b * (1 - s), q = b * (1 - f * s), t = b * (1 - (1 - f) * s);

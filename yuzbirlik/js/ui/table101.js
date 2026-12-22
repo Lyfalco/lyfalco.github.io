@@ -242,7 +242,7 @@ export class Table101 extends TableBase {
   player(p, vertical) {
     const s = this.seat(p), g = this.game, o = g.opened[p];
     const badge = o && p !== 0 ? openBadge(o) : null;   // senin rozetin ıstakanın üstünde
-    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bare: true, size: vertical ? 46 : 36, vertical,
+    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bare: true, size: vertical ? (p === 0 ? 46 : 42) : 36, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badgeHTML: badge, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }
@@ -257,19 +257,20 @@ export class Table101 extends TableBase {
     const g = this.game, w = this.w, h = this.h;
     const pos = (x, y, inner) => `<div class="at" style="left:${x}px;top:${y}px">${inner}</div>`;
     const rackTop = h - this.rw * RACK.resH / RACK.resW - 2;
-    const pillY = rackTop - 10;
+    const pillY = rackTop - 13;
     this.pillY = pillY;
     // oyuncular ve atılan taşlar kenara yanaşır, orta masa genişler
-    const seatX = 24, discX = BOARD.side - 28;
-    const boardTop = h * 0.085 + 23, boardBottom = pillY - 15;
+    // yan sütun (yukarıdan aşağı): atılan taş, oyuncu, atılan taş
+    const seatX = 28, discTop = 81, discBottom = h - 163, seatY = (discTop + discBottom) / 2;
+    const boardTop = h * 0.085 + 23, boardBottom = pillY - 14;
     this.layer.innerHTML = [
       pos(w * 0.5, h * 0.085, this.player(2, false)),
-      pos(seatX, h * 0.37, this.player(3, true)),
-      pos(w - seatX, h * 0.37, this.player(1, true)),
-      pos(discX, h * 0.235, this.discardHTML(2)),
-      pos(w - discX, h * 0.235, this.discardHTML(1)),
-      pos(w - discX, h * 0.50, this.discardHTML(0, 'data-drop="1"')),
-      pos(discX, h * 0.50, this.discardHTML(3, 'data-act="left" data-pull="left"')),
+      pos(seatX, seatY, this.player(3, true)),
+      pos(w - seatX, seatY, this.player(1, true)),
+      pos(seatX, discTop, this.discardHTML(2)),
+      pos(w - seatX, discTop, this.discardHTML(1)),
+      pos(w - seatX, discBottom, this.discardHTML(0, 'data-drop="1"')),
+      pos(seatX, discBottom, this.discardHTML(3, 'data-act="left" data-pull="left"')),
       pos(w * 0.5, (boardTop + boardBottom) / 2, this.board(w - 2 * BOARD.side, Math.max(120, boardBottom - boardTop))),
       `<div class="topbar" style="width:${w - 12}px">${roundIcon('chevron.left', 'back')}
         <div class="tinfo glass"><b class="gold">101 OKEY</b><i></i><span>El ${g.handNumber}/${g.rules.hands}</span><i></i>${this.opts.stake ? `<span class="gold">${chipText(this.opts.stake)} çip</span>` : `<span>Açma ${g.rules.openPoints} · 5 çift</span>`}</div>
@@ -376,7 +377,8 @@ export class Table101 extends TableBase {
 
   actions() {
     const g = this.game;
-    let s = this.scoreCard();
+    // sol sütun: sayı, diz; sağ sütun: açma ve atma (yukarıdaki atma yuvasına değmez)
+    let left = this.scoreCard(), s = '';
     const op = this.openingPoints, opr = this.openingPairs, lc = this.layableCount;
     if (g.opened[0] === null) {
       if (op) s += gameButton({ title: 'Aç', ic: 'rectangle.stack.badge.plus', primary: true, badge: `${op}`, act: 'open' });
@@ -384,11 +386,11 @@ export class Table101 extends TableBase {
     } else if (lc > 0) {
       s += gameButton({ title: g.opened[0].pairs ? 'Çift İndir' : 'Per İndir', ic: 'rectangle.stack.badge.plus', primary: true, badge: `${lc}`, act: 'lay' });
     }
-    if (g.canReturnTaken && this.myTurn) s += gameButton({ title: 'Geri Koy', ic: 'arrow.uturn.backward', act: 'giveBack' });
-    s += sortControl();
+    if (g.canReturnTaken && this.myTurn) left = gameButton({ title: 'Geri Koy', ic: 'arrow.uturn.backward', act: 'giveBack' }) + left;
+    left += sortControl();
     s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: !op && lc === 0,
       enabled: this.myTurn && g.phase === 'play' && this.selectedTile !== null && !g.mustUseTaken, act: 'discard' });
-    return `<div class="acts">${s}</div>`;
+    return `<div class="acts2"><div class="acts">${left}</div><div class="acts">${s}</div></div>`;
   }
 
   /** El sonu tablosu: bitirenin açtığı perler; ötekilerin kalan taşları renk renk, okey en sonda. */

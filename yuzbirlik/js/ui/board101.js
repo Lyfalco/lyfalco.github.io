@@ -3,7 +3,7 @@
 // Seri taşı kendi sayısının sütununda durur: hangi uca ne işleneceği boş hücreden okunur.
 import { img, esc, hsb } from './base.js';
 
-export const BOARD = { side: 112, pad: 5, console: 42, gap: 5, head: 11, rows: 8, pairCols: 3 };
+export const BOARD = { side: 70, pad: 5, console: 42, gap: 5, head: 11, rows: 8, pairCols: 3 };
 const INK = ['#c22f26', '#bd7c06', '#0d7f8b', '#26211c'];
 
 /** Yerleşim (iki istemcide aynı): her per için satır, sütun ve hücreler. Hücre: { t, col, n, color }. */

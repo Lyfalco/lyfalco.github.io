@@ -522,3 +522,5 @@ img { -webkit-user-drag: none; }
 .t101 .scard.opened { box-shadow: inset 0 0 0 1px rgba(255, 128, 104, .45); }
 .mt.gap { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 42%, transparent); }
 .mt { overflow: hidden; }
+.acts2 { display: flex; align-items: flex-end; gap: 6px; }
+.acts2 .acts { width: 104px; }

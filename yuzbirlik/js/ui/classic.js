@@ -69,7 +69,7 @@ export class ClassicTable extends TableBase {
 
   discard(tile = null, confirmed = false) {
     const g = this.game;
-    const t = tile ?? this.selectedTile;
+    const t = tile ?? this.discardTile;
     if (!(this.myTurn && g.phase === 'discard' && t)) {
       if (g.phase === 'draw' && this.myTurn) this.say('Önce desteden ya da soldan taş çek');
       this.render();
@@ -187,7 +187,7 @@ export class ClassicTable extends TableBase {
     if (g.canShowIndicator(0)) s += gameButton({ title: 'Göster', ic: 'eye.fill', act: 'show' });
     s += sortControl();
     if (this.canFinish) s += gameButton({ title: 'Bitir', ic: 'checkmark.seal.fill', primary: true, act: 'finish' });
-    else s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: true, enabled: this.myTurn && g.phase === 'discard' && this.selectedTile !== null, act: 'discard' });
+    else s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: true, enabled: this.myTurn && g.phase === 'discard' && this.discardTile !== null, act: 'discard', tile: this.discardTile });
     return `<div class="acts">${s}</div>`;
   }
 

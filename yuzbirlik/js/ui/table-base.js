@@ -7,6 +7,7 @@ import { RackView, RackLayout } from './rack.js';
 import { toast, confirmCard, gameButton, panel, SAYS, emojiImg, RULES_TEXT } from './components.js';
 import { flatImageName } from '../engine/core.js';
 import { icon } from './base.js';
+import { autoDiscard } from './auto-discard.js';
 import { edgeLight } from './edge-light.js';
 import { Wallet } from '../net/wallet.js';
 
@@ -134,6 +135,21 @@ export class TableBase {
   }
 
   get selectedTile() { const id = this.selected ?? this.fresh; return this.hand.find((t) => t.id === id) ?? null; }
+
+  /** "Taş At"ın atacağı taş: seçtiğin; seçmediysen boştaki en işlevsiz taş (auto-discard.js). */
+  get discardTile() {
+    if (this.selected !== null) return this.hand.find((t) => t.id === this.selected) ?? null;
+    if (!this.myTurn || !['play', 'discard'].includes(this.game.phase)) return null;
+    const byId = new Map(this.hand.map((t) => [t.id, t]));
+    const groups = this.layout.groups().map((g) => g.ids.map((i) => byId.get(i)).filter(Boolean));
+    const key = JSON.stringify([groups.map((g) => g.map((t) => t.id)), [...this.flipped], this.fresh, this.game.deckCount, this.game.opened?.[0], this.game.table?.map((m) => m.tiles.length)]);
+    if (this.autoKey !== key) {
+      this.autoKey = key;
+      this.autoTile = autoDiscard({ hand: this.hand, fresh: this.fresh, solver: this.game.solver, discards: this.game.discards, indicator: this.game.indicatorTile, groups, flipped: this.flipped, ...this.autoRules() });
+    }
+    return this.autoTile;
+  }
+  autoRules() { return {}; }
 
   // ---- süre (online): son 10 saniyede uyarı; dolunca ev sahibi senin yerine oynar
   get turnLimit() { return this.online ? this.timeoutSec : 0; }

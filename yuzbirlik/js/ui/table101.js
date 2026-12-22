@@ -145,11 +145,16 @@ export class Table101 extends TableBase {
     return new Set(g.table.filter((m) => g.canAdd(t, m.id)).map((m) => m.id));
   }
 
+  autoRules() {
+    const g = this.game, o = g.opened[0];
+    return { table: g.table.map((m) => m.tiles), workable: (t) => g.isWorkable(t), pairsMode: !!o?.pairs, pairGoal: 4, opened: !!o, toward101: !o };
+  }
+
   discard(tile = null, confirmed = false) {
     const g = this.game;
     if (!this.myTurn) { this.render(); return; }
     if (g.phase !== 'play') { this.say('Önce desteden ya da soldan çek'); return; }
-    const t = tile ?? this.selectedTile;
+    const t = tile ?? this.discardTile;
     if (!t) return;
     if (!confirmed) {
       if (this.hand.length > 1 && (g.ctx.isWild(t) || g.isWorkable(t))) {
@@ -389,7 +394,7 @@ export class Table101 extends TableBase {
     if (g.canReturnTaken && this.myTurn) left = gameButton({ title: 'Geri Koy', ic: 'arrow.uturn.backward', act: 'giveBack' }) + left;
     left += sortControl();
     s += gameButton({ title: 'Taş At', ic: 'arrow.up.forward', primary: !op && lc === 0,
-      enabled: this.myTurn && g.phase === 'play' && this.selectedTile !== null && !g.mustUseTaken, act: 'discard' });
+      enabled: this.myTurn && g.phase === 'play' && this.discardTile !== null && !g.mustUseTaken, act: 'discard', tile: this.discardTile });
     return `<div class="acts2"><div class="acts">${left}</div><div class="acts">${s}</div></div>`;
   }
 

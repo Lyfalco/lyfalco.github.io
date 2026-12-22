@@ -55,9 +55,9 @@ export function okeyTile(face, width = 40) {
   return `<div class="okeytile" style="width:${width}px">${tileImg(`duz_${['kirmizi', 'sari', 'mavi', 'siyah'][face.color]}-${face.number}`, width)}</div>`;
 }
 
-export function gameButton({ title, ic, primary = false, enabled = true, badge = null, act, extra = '' }) {
+export function gameButton({ title, ic, primary = false, enabled = true, badge = null, act, extra = '', tile = null }) {
   return `<button class="gbtn ${primary ? 'primary' : ''}" ${enabled ? '' : 'disabled'} data-act="${act}" ${extra}>
-    <span class="gic">${icon(ic, 12)}</span><span class="gtitle">${esc(title)}</span>
+    <span class="gic">${tile && enabled ? `<img class="gtile" src="${img(flatImageName(tile))}" alt="" draggable="false">` : icon(ic, 12)}</span><span class="gtitle">${esc(title)}</span>
     ${badge != null ? `<b class="gbadge">${esc(badge)}</b>` : ''}</button>`;
 }
 

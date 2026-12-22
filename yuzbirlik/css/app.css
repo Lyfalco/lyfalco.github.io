@@ -543,3 +543,5 @@ img { -webkit-user-drag: none; }
 .edge-light .head { stroke: #fff3d2; stroke-width: 3.4; }
 @keyframes edge-lap { from { stroke-dashoffset: var(--l); } to { stroke-dashoffset: calc(var(--l) - 100); } }
 @media (prefers-reduced-motion: reduce) { .edge-light .b { display: none; } .edge-light .ring { opacity: .85; stroke-width: 2.4; } }
+/* Taş At: atılacak taş düğmede */
+.gtile { width: 18px; display: block; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }

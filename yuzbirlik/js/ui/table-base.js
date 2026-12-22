@@ -10,6 +10,9 @@ import { icon } from './base.js';
 import { autoDiscard } from './auto-discard.js';
 import { edgeLight } from './edge-light.js';
 import { Wallet } from '../net/wallet.js';
+import { frameOf, rankOf, rpDelta } from '../net/progress.js';
+import { Social } from '../net/social.js';
+import { personPanel } from './hub.js';
 
 export const chipText = (n) => n.toLocaleString('tr-TR');
 
@@ -19,7 +22,7 @@ export class TableBase {
     this.opts = online ? { stake: online.stake, len: online.len } : { stake: 0, ...opts };
     this.tableKey = online ? online.tableId : `bot-${Date.now()}-${Math.random()}`;
     this.says = {}; this.panelName = null; this.showHistory = false; this.muted = localStorage.getItem('mesajKapali') === '1';
-    if (this.opts.stake > 0) Wallet.once(`giris-${this.tableKey}`, { chips: -this.opts.stake });
+    if (this.opts.stake > 0) Wallet.once(`giris-${this.tableKey}`, { t: 'g', n: -this.opts.stake });
     this.openedAt = Date.now();
     this.ticker = setInterval(() => this.tick(), 1000);
     this.onExitCb = onExit;
@@ -66,7 +69,8 @@ export class TableBase {
     this.root.addEventListener('click', (e) => {
       if (this.suppressClick) { this.suppressClick = false; return; }
       const a = e.target.closest('[data-act]');
-      if (!a || a.disabled) return;
+      if (!a) { const q = e.target.closest('.pcard[data-seat]'); if (q) this.openPerson(Number(q.dataset.seat)); return; }
+      if (a.disabled) return;
       Sound.unlock();
       this.act(a.dataset.act, a);
     });
@@ -121,6 +125,7 @@ export class TableBase {
   }
 
   syncHand() {
+    this.noteHand();
     this.layout.sync(this.hand);
     const now = new Set(this.hand.map((t) => t.id));
     const added = [...now].filter((id) => !this.lastHand.has(id));
@@ -172,15 +177,39 @@ export class TableBase {
 
   needsLeaveAsk() { return !this.isOver() && (this.opts.stake > 0 || !!this.online); }
 
-  /** Oyun bitti: ödül ve istatistik (bir kez). Kazanan dört girişin tamamını alır. */
+  get mk() { return this.modeName === 'classic' ? 'ok' : 'yb'; }
+  /** Masada benden başka gerçek oyuncu var mı (rütbe puanı büyür). */
+  get real() { return !!this.online && this.online.seats.filter((x) => x.uid && !x.bot).length > 1; }
+  get short() { return this.opts.len <= (this.modeName === 'classic' ? 10 : 1); }
+  /** Maç sıram: 0 birinci … 3 sonuncu. */
+  myPlace() {
+    const g = this.game, v = g.totals ? g.totals : g.scores.map((x) => -x), r = g.rotation ?? 0;
+    return [0, 1, 2, 3].sort((a, b) => v[a] - v[b] || ((a + r) % 4) - ((b + r) % 4)).indexOf(0);
+  }
+
+  /** Biten el istatistiğe bir kez yazılır. */
+  noteHand() {
+    const g = this.game, r = g?.result;
+    if (!r || !['handOver', 'gameOver', 'matchOver'].includes(g.phase)) return;
+    const w = r.winner === 0, o = g.opened?.[0] ?? null;
+    Wallet.once(`el-${this.tableKey}-${g.handNumber}`, { t: 'h', m: this.mk, w: w ? 1 : 0, okb: w && r.byOkey ? 1 : 0, cb: w && (r.byPairs || o?.pairs) ? 1 : 0, el: w && r.direct ? 1 : 0, ac: o ? 1 : 0, op: o && !o.pairs ? o.n : 0 });
+  }
+
+  /** Oyun bitti: ödül, rütbe puanı ve istatistik (bir kez). Kazanan dört girişin tamamını alır. */
   settle() {
     if (!this.isOver()) return;
-    const win = this.game.leader === 0;
-    Wallet.once(`son-${this.tableKey}`, { chips: win ? this.opts.stake * 4 : 0, games: 1, wins: win ? 1 : 0 });
+    this.noteHand();
+    const pl = this.myPlace(), s = this.opts.stake, e = { t: 'r', m: this.mk, pl, on: this.real ? 1 : 0, sh: this.short ? 1 : 0, s };
+    const before = Wallet.rp, gain = rpDelta(before, pl, this.real, this.short);
+    if (Wallet.once(`son-${this.tableKey}`, ...(pl === 0 && s ? [{ t: 'g', n: s * 4 }] : []), e)) this.rankNote = { gain, from: rankOf(before), to: rankOf(before + gain) };
+    if (this.online) Wallet.closeMatch();
   }
   chipsLine() {
-    if (!this.isOver() || !this.opts.stake) return null;
-    return this.game.leader === 0 ? `+${chipText(this.opts.stake * 4)} altın kazandın` : `${chipText(this.opts.stake)} altınlık giriş kazanana gitti`;
+    if (!this.isOver()) return null;
+    const win = this.game.leader === 0, s = this.opts.stake, r = this.rankNote, out = [];
+    if (s) out.push(win ? `+${chipText(s * 4)} altın` : `${chipText(s)} altın kazanana gitti`);
+    if (r) out.push(r.gain ? `${r.gain > 0 ? '+' : ''}${r.gain} rütbe puanı · ${r.to.name}` : r.to.name);
+    return out.join('   ·   ') || null;
   }
 
   panelHTML() {
@@ -199,12 +228,25 @@ export class TableBase {
         `<div class="mpile">${this.game.discards[this.pileOf].slice().reverse().map((t) => `<img src="${img(flatImageName(t))}" alt="" draggable="false">`).join('')}</div><div class="mnote">En son atılan başta</div>`, 'wide');
       case 'leave': return panel('Masadan çıkılsın mı?', `<div class="mmsg">${this.opts.stake ? `Çıkarsan ${chipText(this.opts.stake)} altınlık girişin geri verilmez. ` : ''}${this.online ? 'Sen yokken yerine bot oynar; oyun sürerken lobiden masana dönebilirsin.' : ''}</div>
           <div class="mrow">${gameButton({ title: 'Kal', ic: 'xmark', act: 'panelClose' })}${gameButton({ title: 'Çık', ic: 'arrow.right', primary: true, act: 'leaveNow' })}</div>`);
+      case 'person': return this.person ? personPanel(this.person) : '';
       default: return '';
     }
   }
 
+  /** Oyuncunun avatarına dokun: kartı aç (yalnız gerçek oyuncu). */
+  async openPerson(p) {
+    const uid = p === 0 ? null : this.seat(p).uid; if (!uid) return;
+    this.person = await Social.user(uid, true); if (!this.person || this.stopped) return;
+    this.panelName = 'person'; this.render();
+  }
+
   commonAct(name, el) {
+    const uid = el?.dataset?.uid;
     switch (name) {
+      case 'request': Social.request(uid).then((t) => this.say(t)); this.panelName = null; this.render(); return true;
+      case 'accept': Social.accept(uid).then(() => this.say('Artık arkadaşsınız')); this.panelName = null; this.render(); return true;
+      case 'remove': Social.remove(uid); this.panelName = null; this.render(); return true;
+      case 'block': Social.block(uid).then(() => this.say('Oyuncu engellendi')); this.panelName = null; this.render(); return true;
       case 'back': if (this.needsLeaveAsk()) { this.panelName = 'leave'; this.render(); } else this.exit(); return true;
       case 'leaveNow': this.exit(); return true;
       case 'panelClose': this.panelName = null; this.render(); return true;
@@ -240,6 +282,8 @@ export class TableBase {
     online.onMove = (s, json) => this.remote(s, json);
     online.onReset = () => this.reset();
     online.onHost = () => { if (this.game) this.scheduleBots(); };
+    Wallet.openMatch({ key: online.tableId, m: this.mk, on: this.real ? 1 : 0, sh: this.short ? 1 : 0, s: this.opts.stake });
+    Social.here({ play: true });
     online.onSay = (s, i) => { const p = online.local(s); if (p !== 0) this.showSay(p, i); };
   }
 
@@ -274,10 +318,10 @@ export class TableBase {
 
   /** Masadaki koltuk bilgisi: çevrimdışı sabit botlar, online gerçek adlar. */
   seat(p) {
-    if (!this.online) return p === 0 ? { ...SEATS[0], level: Wallet.level } : SEATS[p];
+    if (!this.online) return p === 0 ? { ...SEATS[0], level: Wallet.level, frame: frameOf(Wallet.doc) } : SEATS[p];
     const i = this.online.seats[this.online.global(p)];
-    if (p === 0) return { ...SEATS[0], level: i.level, photo: i.photo };
-    return { name: i.name, initials: (i.name || '?').slice(0, 1).toLocaleUpperCase('tr'), hue: seatHue(i.name), level: i.level, photo: i.photo, bot: i.bot, away: !i.online };
+    if (p === 0) return { ...SEATS[0], level: i.level, photo: i.photo, frame: i.frame ?? 'bronz' };
+    return { name: i.name, initials: (i.name || '?').slice(0, 1).toLocaleUpperCase('tr'), hue: seatHue(i.name), level: i.level, photo: i.photo, bot: i.bot, frame: i.bot ? null : (i.frame ?? 'bronz'), uid: i.uid, away: !i.online };
   }
 
   botShouldPlay(p) {
@@ -290,7 +334,9 @@ export class TableBase {
   }
 
   exit() {
-    this.online?.leave();
+    this.online?.leave(); if (this.online) Social.here(null);
+    // altınlı bot masasını bırakmak sonunculuk sayılır (dönüş yok)
+    if (!this.online && this.opts.stake > 0 && !this.isOver()) Wallet.once(`son-${this.tableKey}`, { t: 'r', m: this.mk, pl: 3, on: 0, sh: this.short ? 1 : 0, s: this.opts.stake });
     this.stopped = true;
     clearInterval(this.ticker);
     clearTimeout(this.botTimer); clearTimeout(this.toastTimer);

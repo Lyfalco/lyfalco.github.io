@@ -1,12 +1,15 @@
 // AuthService.swift'in web karşılığı: takma adla misafir (anonim), Google ve Facebook girişi; Firestore users/{uid} profili.
 import { fb } from './fb.js';
 import { avatarKey, avatarUrl } from './avatar.js';
+import { GUEST_MAX, MEMBER_START } from './progress.js';
 
 export const cleanNick = (s) => String(s ?? '').trim().split(/\s+/).join(' ').slice(0, 16);
 
 /** Hesaptaki ilk ad (Ayşe Nur Yılmaz → Ayşe). */
 const firstName = (u, pid) => ((pid && u.providerData.find((d) => d.providerId === pid)?.displayName) || u.displayName || u.providerData[0]?.displayName || '').trim().split(/\s+/)[0] ?? '';
 
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const newCode = () => Array.from({ length: 6 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 const isDefault = (n) => /^Misafir \d{4}$/.test(n ?? '');
 
 class AuthState {
@@ -27,7 +30,7 @@ class AuthState {
   async chooseAvatar(key) {
     const { A, auth } = await fb();
     try { await A.updateProfile(auth.currentUser, { photoURL: key ? `avatar:${key}` : (this.accountPhoto ?? '') }); } catch (e) { console.warn(e); }
-    this.user = auth.currentUser; this.emit();
+    this.user = auth.currentUser; this.emit(); await this.publish();
   }
   /** Hesapla girdi ama adı gelmedi: "Misafir 1234" kaldı. */
   get needsName() { return !this.isGuest && isDefault(this.name); }
@@ -61,7 +64,7 @@ class AuthState {
   }
 
   applyProfile(d) {
-    const o = this.profile, same = o && ['name', 'chips', 'games', 'wins'].every((k) => (o[k] ?? 0) === (d[k] ?? 0));
+    const o = this.profile, same = o && ['name', 'chips', 'games', 'wins', 'rp', 'frame', 'title', 'bg'].every((k) => (o[k] ?? 0) === (d[k] ?? 0));
     this.profile = { ...o, ...d };
     if (!same) this.emit();
     // ekrandaki altın göstergesi (lobi, masalar) yerinde güncellenir
@@ -80,8 +83,8 @@ class AuthState {
       }
     } catch { /* yeni */ }
     const first = u.isAnonymous ? '' : cleanNick(firstName(u));
-    const p = { name: this.pendingNick ?? (first || null) ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 10000, level: 1,
-      provider: u.isAnonymous ? 'guest' : (u.providerData[0]?.providerId ?? 'other') };
+    const p = { name: this.pendingNick ?? (first || null) ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: u.isAnonymous ? GUEST_MAX : MEMBER_START, level: 1,
+      provider: u.isAnonymous ? 'guest' : (u.providerData[0]?.providerId ?? 'other'), code: newCode(), ...(u.isAnonymous ? {} : { uye: true }) };
     try { await F.setDoc(ref, p); } catch { /* kural reddi: yine de yerelde kullan */ }
     return p;
   }
@@ -120,6 +123,7 @@ class AuthState {
     const u = r.user;
     for (let i = 0; i < 50 && !(this.profile && this.user?.uid === u.uid); i++) await new Promise((x) => setTimeout(x, 100));
     this.user = u;
+    await u.getIdToken(true);   // misafirlikten çıkan hesap: kurallar yeni türü görsün
     await this.savePhoto(kind, u, P.credentialFromResult(r)?.accessToken);
     // misafirken bağlandı ya da profil hâlâ misafir adıyla: hesabın ilk adını yaz
     const name = cleanNick(firstName(u, `${kind}.com`));
@@ -136,6 +140,21 @@ class AuthState {
       } catch { /* adı ve baş harfi kalır */ }
     }
     if (url) localStorage.setItem(`foto-${u.uid}`, url);
+  }
+
+  /** Görünüm ve herkese açık alanlar: çerçeve, unvan, kart rengi, fotoğraf, arkadaş kodu. */
+  async look(v) {
+    if (!this.uid || !this.profile) return;
+    Object.assign(this.profile, v); this.profile = { ...this.profile }; this.emit();
+    const { F, fs } = await fb();
+    try { await F.updateDoc(F.doc(fs, 'users', this.uid), v); } catch (e) { console.warn('görünüm', e.code); }
+  }
+  /** Girişten sonra eksik herkese açık alanları tamamla (eski hesaplar). */
+  async publish() {
+    const p = this.profile, v = {}; if (!p) return;
+    if (!p.code) v.code = newCode();
+    if ((this.photo ?? '') !== (p.photo ?? '')) v.photo = this.photo ?? '';
+    if (Object.keys(v).length) await this.look(v);
   }
 
   async rename(uid, name, provider = this.profile?.provider ?? 'guest') {

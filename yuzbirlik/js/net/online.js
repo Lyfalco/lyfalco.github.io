@@ -3,6 +3,7 @@ import { fb } from './fb.js';
 import { Auth } from './auth.js';
 import { Wallet } from './wallet.js';
 import { cleanPhoto } from './avatar.js';
+import { frameOf, FRAMES } from './progress.js';
 
 // Kural sürümü: motor değişince artar; farklı kurallı istemciler aynı masaya düşmez (iOS rulesVersion ile aynı).
 export const RULES_VERSION = '-v3';
@@ -39,7 +40,7 @@ export class OnlineSession {
   global(l) { return (l + this.mySeat) % 4; }
   changed() { this.onChange?.(this); }
 
-  me() { return { uid: this.uid, name: Auth.name, level: Wallet.level, bot: false, online: true, ...(Auth.photo ? { photo: Auth.photo } : {}) }; }
+  me() { return { uid: this.uid, name: Auth.name, level: Wallet.level, bot: false, online: true, rp: Wallet.rp, frame: frameOf(Wallet.doc), ...(Auth.photo ? { photo: Auth.photo } : {}) }; }
 
   async start() {
     try {
@@ -92,12 +93,12 @@ export class OnlineSession {
   /** Dönülebilecek masa var mı? { id, mode } | null */
   static async last() {
     let m; try { m = JSON.parse(localStorage.getItem('sonMasa')); } catch { return null; }
-    if (!m || m.uid !== Auth.uid || Date.now() - m.t > 3 * 3600e3) return null;
+    if (!m || m.uid !== Auth.uid || Date.now() - m.t > 3 * 3600e3) { Wallet.abandon(); return null; }
     try {
       const { D, db } = await fb();
       if ((await D.get(D.ref(db, `tables/${m.id}/status`))).val() === 'playing') return m;
     } catch { return null; }
-    OnlineSession.forget(); return null;
+    OnlineSession.forget(); Wallet.abandon(); return null;
   }
 
   /** Masalar listesini dinle. cb([{ id, name, level, stake, len, n, status }]) → durdurma işlevi */
@@ -195,7 +196,7 @@ export class OnlineSession {
   readSeats(v) {
     this.seats = [0, 1, 2, 3].map((i) => {
       const d = v[key(i)];
-      return d ? { uid: d.uid ?? null, name: d.name ?? 'Oyuncu', level: d.level ?? 1, bot: !!d.bot, online: !!d.online, photo: cleanPhoto(d.photo) } : empty();
+      return d ? { uid: d.uid ?? null, name: d.name ?? 'Oyuncu', level: d.level ?? 1, bot: !!d.bot, online: !!d.online, photo: cleanPhoto(d.photo), rp: Number(d.rp) || 0, frame: FRAMES.some((f) => f.id === d.frame) ? d.frame : null } : empty();
     });
     if (this.state === 'waiting') {
       this.waitingCount = this.seats.filter((s) => s.uid && !s.bot).length;

@@ -227,7 +227,7 @@ export class Table101 extends TableBase {
   player(p, vertical) {
     const s = this.seat(p), g = this.game, o = g.opened[p];
     const badge = o && p !== 0 ? openBadge(o) : null;   // senin rozetin ıstakanın üstünde
-    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bot: s.bot, bare: true, size: vertical ? (p === 0 ? 46 : 42) : 36, vertical,
+    return playerCard({ name: s.name, detail: `Toplam ${g.totals[p]}`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bot: s.bot, frame: s.frame, bare: true, size: vertical ? (p === 0 ? 46 : 42) : 36, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'play'), badgeHTML: badge, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }

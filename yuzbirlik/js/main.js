@@ -4,11 +4,15 @@ import { Lobby } from './ui/lobby.js';
 import { ClassicTable } from './ui/classic.js';
 import { Table101 } from './ui/table101.js';
 import { Login } from './ui/login.js';
-import { Profile } from './ui/profile.js';
+import { Hub } from './ui/hub.js';
+import { InviteBanner } from './ui/invite-banner.js';
+import { Social } from './net/social.js';
+import { Wallet } from './net/wallet.js';
 import { Rooms } from './ui/rooms.js';
 import { Fullscreen } from './ui/fullscreen.js';
 import { Auth } from './net/auth.js';
 import { configured } from './net/config.js';
+import { intro } from './ui/intro.js';
 
 const stage = document.getElementById('stage');
 stageInfo.el = stage;
@@ -32,6 +36,7 @@ function fit() {
 }
 window.addEventListener('resize', fit);
 fit();
+intro(stage);   // oyun arkada yüklenir
 
 // Profil: Firebase yapılandırılmışsa takma adla misafir hesap (online için), değilse yalnız bu tarayıcıda.
 const localProfile = () => {
@@ -47,7 +52,7 @@ async function signIn(nick) {
     await Auth.signInGuest(nick);
     profile = fromAuth();
   } else {
-    profile = { name: nick ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 10000, level: 1, guest: true };
+    profile = { name: nick ?? `Misafir ${1000 + Math.floor(Math.random() * 9000)}`, chips: 500, level: 1, guest: true };
     if (nick) localStorage.setItem('sonNick', nick);
   }
   localStorage.setItem('profil', JSON.stringify(profile));
@@ -61,21 +66,29 @@ function showLogin() {
   });
 }
 function showLobby() {
+  if (inviteTable && online) { const t = inviteTable; inviteTable = null; showRooms(new URLSearchParams(location.search).get('oyun') === 'classic' ? 'classic' : 'okey101', { start: { kind: 'join', id: t } }); return; }
   if (inviteCode && online) { const c = inviteCode; inviteCode = null; showRooms('okey101', { code: c }); return; }
   Fullscreen.exit();   // oyundan çıkınca pencereye dön
   lobby = new Lobby(stage, (m) => play(m), profile, online ? (m) => showRooms(m) : null);
   lobby.onReturn = (m) => showRooms(m.mode, { start: { kind: 'rejoin', id: m.id } });
-  lobby.onNickChange = () => {
-    if (!online) { lobby.destroy(); lobby = null; showLogin(); return; }
-    new Profile(stage, {
-      onClose: () => { profile = fromAuth(); SEATS[0].photo = profile.photo; lobby?.destroy(); showLobby(); },
-      onSignOut: () => { profile = null; SEATS[0].photo = null; lobby?.destroy(); lobby = null; showLogin(); },
-    });
-  };
-  if (online && Auth.needsName && !askedName) { askedName = true; lobby.onNickChange(); }   // hesap ad vermediyse sor
+  lobby.onNickChange = () => { lobby.destroy(); lobby = null; showLogin(); };   // Firebase yokken ad değiştirme
+  if (!online) return;
+  lobby.onHub = (t) => showHub(t); lobby.render();
+  banner ??= new InviteBanner(stage, () => !document.querySelector('.table') && !document.querySelector('.rooms [data-act="leave"]'), (t) => { hub?.destroy(); hub = null; showRooms(t.mode, { start: { kind: 'join', id: t.id } }); });
+  if (Auth.needsName && !askedName) { askedName = true; showHub('gorunum'); }   // hesap ad vermediyse sor
 }
-/** Davet linki: …/?kod=ABC23 */
-let inviteCode = new URLSearchParams(location.search).get('kod');
+let hub = null, banner = null;
+function showHub(tab) {
+  lobby?.destroy(); lobby = null;
+  const leave = () => { hub.destroy(); hub = null; profile = fromAuth(); SEATS[0].photo = profile.photo; };
+  hub = new Hub(stage, tab, {
+    onBack: () => { leave(); showLobby(); },
+    onSignOut: () => { hub.destroy(); hub = null; profile = null; SEATS[0].photo = null; showLogin(); },
+    onJoin: (t) => { leave(); showRooms(t.mode, { start: { kind: 'join', id: t.id } }); },
+  });
+}
+/** Davet linki: …/?kod=ABC23 ya da …/?masa-id=…&oyun=… */
+let inviteCode = new URLSearchParams(location.search).get('kod'), inviteTable = new URLSearchParams(location.search).get('masa-id');
 function showRooms(mode, opts = {}) {
   if (!opts.start) Fullscreen.exit();
   lobby?.destroy(); lobby = null;
@@ -95,14 +108,21 @@ function play(mode, opts = {}, after = showLobby) {
   else new Table101(stage, back, null, opts);
 }
 
+/** Oturum değişince: arkadaşlar, eksik alanlar, üyelik hediyesi. */
+function onAccount() {
+  if (Social.uid === Auth.uid && !(!Auth.isGuest && Auth.profile && !Auth.profile.uye)) return;
+  Social.start().catch((e) => console.warn('sosyal', e)); if (!Auth.uid || !Auth.profile) return;
+  Auth.publish(); if (!Auth.isGuest && !Wallet.doc.uye) Wallet.add({ t: 'u' });
+}
 async function boot() {
+  if (online) Auth.on(onAccount);
   const q = new URLSearchParams(location.search).get('masa');
   if (online) {
     try { await Auth.start(); } catch (e) { console.warn(e); }
     if (Auth.user && Auth.profile) { profile = fromAuth(); SEATS[0].photo = profile.photo; }
   } else profile = localProfile();
   if (q === 'okey' || q === '101') {
-    profile = profile ?? { name: 'Misafir', chips: 10000, level: 1, guest: true };
+    profile = profile ?? { name: 'Misafir', chips: 500, level: 1, guest: true };
     play(q === 'okey' ? 'classic' : 'okey101'); return;
   }
   if (profile) showLobby(); else showLogin();

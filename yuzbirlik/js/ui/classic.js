@@ -148,7 +148,7 @@ export class ClassicTable extends TableBase {
   // ---- görünüm
   player(p, vertical) {
     const s = this.seat(p), g = this.game;
-    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bot: s.bot, bare: true, size: vertical ? 46 : 36, vertical,
+    return playerCard({ name: s.name, detail: `${g.scores[p]} puan`, initials: s.initials, hue: s.hue, level: null, photo: s.photo, bot: s.bot, frame: s.frame, bare: true, size: vertical ? 46 : 36, vertical,
       active: g.current === p && (g.phase === 'draw' || g.phase === 'discard'), badge: g.shownIndicator === p ? 'GÖSTERGE' : null, turnStart: this.turnStart, turnSeconds: this.turnLimit,
       say: this.says[p] ?? null, below: p === 2, attrs: `data-seat="${p}"` });
   }

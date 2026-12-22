@@ -14,7 +14,12 @@ export function fb() {
         import(`${base}/firebase-database.js`), import(`${base}/firebase-firestore.js`),
       ]);
       const a = app.initializeApp(firebaseConfig);
-      return { app: a, A: auth, D: db, F: fs, auth: auth.getAuth(a), db: db.getDatabase(a), fs: fs.getFirestore(a) };
+      const F = fs.getFirestore(a), T = db.getDatabase(a), U = auth.getAuth(a);
+      // yalnız yerel deneme: ?emu=1 → bu Mac'teki Firebase kopyası (firebase emulators:start)
+      if (location.hostname === 'localhost' && new URLSearchParams(location.search).get('emu')) {
+        auth.connectAuthEmulator(U, 'http://localhost:9099', { disableWarnings: true }); fs.connectFirestoreEmulator(F, 'localhost', 8181); db.connectDatabaseEmulator(T, 'localhost', 9100);
+      }
+      return { app: a, A: auth, D: db, F: fs, auth: U, db: T, fs: F };
     })();
   }
   return ready;

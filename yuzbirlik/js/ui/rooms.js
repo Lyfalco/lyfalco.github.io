@@ -6,6 +6,9 @@ import { Fullscreen } from './fullscreen.js';
 import { OnlineSession, cleanCode } from '../net/online.js';
 import { Wallet, STAKES } from '../net/wallet.js';
 import { Auth } from '../net/auth.js';
+import { Social } from '../net/social.js';
+import { rankOf } from '../net/progress.js';
+import { personPanel } from './hub.js';
 import { SeatStage, gold, pile } from './seat-stage.js';
 
 /** Türkçe ilgi eki: "Selin'in", "Ayşe'nin", "Uğur'un". */
@@ -29,7 +32,7 @@ export class Rooms {
     this.root.className = 'lobby rooms';
     this.root.innerHTML = `<div class="tbg"></div><div class="rmfade"></div>
       <div class="rmhead">${roundIcon('chevron.left', 'back')}<div class="rmtitle">${mode === 'classic' ? 'Okey masaları' : '101 masaları'}</div></div>
-      <div class="rmside solid"></div><div class="rminfo"></div><div class="rmme solid"></div><div class="rmcta"></div><div class="rmwin"></div><div class="rmtoast"></div>`;
+      <div class="rmside solid"></div><div class="rminfo"></div><div class="rmme solid"></div><div class="rmcta"></div><div class="rmwin"></div><div class="hpop"></div><div class="rmtoast"></div>`;
     host.appendChild(this.root);
     this.$ = (s) => this.root.querySelector(s);
     this.stage = new SeatStage(this.root, TW, (i) => this.sit(i));
@@ -40,6 +43,7 @@ export class Rooms {
     });
     this.root.addEventListener('input', (e) => { if (e.target.name === 'code') { e.target.value = cleanCode(e.target.value); this.code = e.target.value; this.$('[data-act="codeGo"]').disabled = this.code.length !== 5; } });
     this.root.addEventListener('submit', (e) => { e.preventDefault(); if (this.code.length === 5) this.open({ kind: 'code', code: this.code }); });
+    this.off = Social.on(() => { if (this.view === 'friends') this.render(); });
     this.clock = setInterval(() => { const e = this.$('.rcd'); if (e && this.session) e.textContent = this.clockText(); }, 500);
     if (start) this.open(start); else this.render();
     OnlineSession.watch(mode, (l) => { this.list = l; if (!this.gone && !this.busy && this.view === 'list') this.render(); })
@@ -55,11 +59,11 @@ export class Rooms {
   }
   get picked() { const r = this.rows(); return r.find((t) => t.id === this.sel) ?? r.find((t) => t.status === 'waiting') ?? r[0]; }
 
-  say(t) { this.$('.rmtoast').innerHTML = toast(t, true); clearTimeout(this.tm); this.tm = setTimeout(() => { this.$('.rmtoast').innerHTML = ''; }, 2600); }
+  say(t, warn = true) { this.$('.rmtoast').innerHTML = toast(t, warn); clearTimeout(this.tm); this.tm = setTimeout(() => { this.$('.rmtoast').innerHTML = ''; }, 2600); }
 
   act(name, d) {
     switch (name) {
-      case 'back': if (this.session) this.leave(); else if (this.view !== 'list') { this.view = 'list'; this.render(); } else this.cb.onBack(); break;
+      case 'back': if (this.view === 'friends') { this.view = 'wait'; this.render(); } else if (this.session) this.leave(); else if (this.view !== 'list') { this.view = 'list'; this.render(); } else this.cb.onBack(); break;
       case 'pick': this.sel = d.id; this.render(); break;
       case 'sitAny': this.sit(this.picked.seats.indexOf(null)); break;
       case 'quick': this.open({ kind: 'quick', stake: Wallet.chips >= 100 ? 100 : 0, len: this.mode === 'classic' ? 20 : 3 }); break;
@@ -70,6 +74,14 @@ export class Rooms {
       case 'createGo': this.open({ kind: 'create', ...this.form }); break;
       case 'codeGo': this.open({ kind: 'code', code: this.code }); break;
       case 'share': this.share(); break;
+      case 'friends': this.view = 'friends'; this.render(); break;
+      case 'call': { const u = d.uid; this.called = { ...this.called, [u]: 1 }; this.render(); Social.invite(u, this.session).then((ok) => { if (!ok) this.say('Davet gönderilemedi'); }); setTimeout(() => { delete this.called[u]; if (!this.gone) this.render(); }, 15000); break; }
+      case 'person': Social.user(d.uid, true).then((p) => { this.person = p; if (!this.gone) this.render(); }); break;
+      case 'request': Social.request(d.uid).then((t) => { this.say(t, false); }); this.person = null; this.render(); break;
+      case 'accept': Social.accept(d.uid); this.person = null; this.render(); break;
+      case 'remove': Social.remove(d.uid); this.person = null; this.render(); break;
+      case 'block': Social.block(d.uid); this.person = null; this.render(); break;
+      case 'panelClose': this.person = null; this.render(); break;
       case 'start': this.session.fillAndStart(); break;
       case 'leave': this.leave(); break;
     }
@@ -105,10 +117,14 @@ export class Rooms {
     const s = this.session; if (!s || this.gone || this.busy) return;
     if (s.state === 'failed') { this.failed(); return; }
     if (s.state === 'playing') { if (!this.launching) { this.render(); this.launch(() => this.cb.onPlaying(s)); } return; }
-    this.view = 'wait'; this.render();
+    if (this.view !== 'friends') this.view = 'wait';
+    // bekleyen masama arkadaşlarım tek dokunuşla oturabilsin
+    const t = s.tableId && s.state === 'waiting' ? { id: s.tableId, mode: s.mode, stake: s.stake, len: s.len } : null;
+    if (t && Social.table?.id !== t.id) Social.here(t);
+    this.render();
   }
   failed() { const m = this.session.error; this.session = null; this.view = this.back; this.render(); this.say(m ?? 'Bağlantı yok'); }
-  leave() { this.session?.leave(); this.session = null; this.view = 'list'; this.sel = null; this.render(); }
+  leave() { Social.here(null); this.session?.leave(); this.session = null; this.view = 'list'; this.sel = null; this.render(); }
 
   /** Altınlar ortada toplanır; oyun alta kurulur, masaya yaklaşılarak geçilir. */
   async launch(make) {
@@ -123,7 +139,7 @@ export class Rooms {
   }
 
   async share() {
-    const url = `${location.origin}${location.pathname}?kod=${this.session.code}`, text = `Yüzbirlik'te masam hazır! Kod: ${this.session.code}`;
+    const c = this.session.code, url = `${location.origin}${location.pathname}?${c ? `kod=${c}` : `masa-id=${this.session.tableId}&oyun=${this.session.mode}`}`, text = `Yüzbirlik'te masam hazır!${c ? ` Kod: ${c}` : ''}`;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Yüzbirlik', text, url });
       else { await navigator.clipboard.writeText(`${text}\n${url}`); this.copied = true; this.render(); setTimeout(() => { this.copied = false; if (!this.gone) this.render(); }, 2000); }
@@ -154,13 +170,20 @@ export class Rooms {
     if (this.view === 'code') return `${head('Kodla katıl')}<form class="rsform"><label>Arkadaşının verdiği 5 harfli kod</label>
         <input name="code" class="codein" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC23" value="${esc(this.code)}"></form>
         ${gameButton({ title: 'Masaya gir', ic: 'arrow.right', primary: true, enabled: this.code.length === 5, act: 'codeGo' })}`;
+    if (this.view === 'friends') {
+      const fr = Social.friends, seated = new Set(s.seats.map((x) => x.uid));
+      const row = (x) => { const st = seated.has(x.uid) ? '<em>Masada</em>' : (x.online ? (x.table?.play ? '<em>Oyunda</em>' : `<button class="mini ${this.called?.[x.uid] ? '' : 'go'}" ${this.called?.[x.uid] ? 'disabled' : `data-act="call" data-uid="${esc(x.uid)}"`}>${this.called?.[x.uid] ? 'Çağrıldı' : 'Çağır'}</button>`) : '<em>Çevrimdışı</em>');
+        return `<div class="wrow ${x.online ? '' : 'dimr'}"><span class="fav">${avatar({ name: x.doc.name, hue: seatHue(x.doc.name), photo: x.doc.photo, size: 32 })}<i class="${x.online ? 'on' : ''}"></i></span><b>${esc(x.doc.name)}</b>${st}</div>`; };
+      return `${head('Davet et')}<div class="rlist">${fr.map(row).join('') || '<p class="hempty">Henüz arkadaşın yok. Linki gönder ya da masadaki oyuncuyu ekle.</p>'}</div>
+        ${gameButton({ title: this.copied ? 'Link kopyalandı' : 'Link gönder', ic: 'square.and.arrow.up', act: 'share', primary: !fr.length })}`;
+    }
     if (this.view === 'wait') {
       const w = s?.state === 'waiting' || s?.state === 'playing', n = w ? s.seats.filter((x) => x.uid || x.bot).length : 0;
       const note = !w ? 'Sana uygun masa aranıyor' : (s.state === 'playing' ? 'Herkes yerinde, iyi oyunlar!' : (s.code ? (s.isHost ? 'Kodu gönder, hazır olunca başlat' : 'Masa sahibi başlatınca oyun açılır') : `<span class="rcd">${this.clockText()}</span> sonra boş koltuklara bot oturur`));
-      const row = (x, k) => (x.uid || x.bot ? `<div class="wrow">${avatar({ name: x.name, hue: seatHue(x.name), photo: x.photo, bot: x.bot, size: 32 })}<b>${k ? esc(x.name) : 'Sen'}</b><em>${x.bot ? 'Bot' : `Seviye ${x.level}`}</em></div>` : '<div class="wrow off"><i></i><b>Oyuncu bekleniyor</b></div>');
+      const row = (x, k) => (x.uid || x.bot ? `<div class="wrow" ${k && x.uid ? `data-act="person" data-uid="${esc(x.uid)}"` : ''}>${avatar({ name: x.name, hue: seatHue(x.name), photo: x.photo, bot: x.bot, size: 32, frame: x.bot ? null : x.frame ?? 'bronz' })}<b>${k ? esc(x.name) : 'Sen'}</b><em>${x.bot ? 'Bot' : rankOf(x.rp).name}</em></div>` : '<div class="wrow off"><i></i><b>Oyuncu bekleniyor</b></div>');
       return `<div class="rswait"><div class="rshead"><b>${!w ? 'Masa aranıyor' : (s.state === 'playing' ? 'Başlıyor' : 'Masadakiler')}</b>${w ? `<u>${n}/4</u>` : ''}</div>
           ${s?.code && s.state === 'waiting' ? `<div class="rcode">${esc(s.code)}</div>` : ''}${w ? [0, 1, 2, 3].map((k) => row(s.seats[s.global(k)], k)).join('') : '<div class="spin"></div>'}<p>${note}</p></div>
-        <div class="rbtns2">${w && s.state === 'waiting' && s.code ? gameButton({ title: this.copied ? 'Kopyalandı' : 'Davet et', ic: 'square.and.arrow.up', act: 'share', primary: n < 2 }) : ''}
+        <div class="rbtns2">${w && s.state === 'waiting' ? gameButton({ title: 'Davet et', ic: 'person.2.fill', act: 'friends', primary: n < 2 && !!s.code }) : ''}
           ${w && s.state === 'waiting' && s.isHost && (s.code || s.wait > 8) ? gameButton({ title: 'Başlat', ic: 'bolt.fill', primary: !s.code || n > 1, act: 'start' }) : ''}
           ${s?.state === 'playing' ? '' : gameButton({ title: 'Kalk', ic: 'xmark', act: 'leave' })}</div>`;
     }
@@ -173,7 +196,7 @@ export class Rooms {
   /** Sağdaki masa: seçili masa, kurulan masa ya da oturduğum masa. */
   now() {
     const s = this.session, f = this.form;
-    if (this.view === 'wait') {
+    if (this.view === 'wait' || this.view === 'friends') {
       const seats = [0, 1, 2, 3].map((k) => s.seats[s.global(k)]).map((x) => (x.uid || x.bot ? { name: x.name, photo: x.photo, bot: x.bot } : null)), w = s.tableId && seats.some(Boolean);
       const base = this.kind === 'join' ? this.picked?.seats : (this.kind === 'create' ? [this.me, null, null, null] : null);
       return { key: this.stage.s?.key ?? 'w', title: s.code ? 'Özel masa' : 'Masan', seats: w ? seats : (this.kind === 'join' ? this.stage.seats : base ?? [null, null, null, null]), me: w || this.kind === 'create' ? 0 : (this.stage.s?.me ?? null),
@@ -195,8 +218,9 @@ export class Rooms {
     put('.rmme', `${avatar({ name: Auth.name, hue: seatHue(Auth.name), photo: Auth.photo, size: 30 })}${coin(17)}<b>${gold(Wallet.chips)}</b>`);
     put('.rmcta', n.cta ? gameButton({ title: n.stake ? `Otur · ${gold(n.stake)} altın` : 'Masaya otur', ic: 'arrow.right', primary: true, act: 'sitAny' }) : '');
     put('.rmwin', n.quiet ? '' : n.stake ? `${icon('trophy.fill', 14)}<span>Kazanan <b>${gold(n.stake * 4)}</b> altın alır</span>` : '<span>Dostluk masası · altın yok</span>');
+    put('.hpop', this.person ? personPanel(this.person) : '');
     this.stage.set(n);
   }
 
-  destroy() { this.gone = true; this.stop?.(); clearTimeout(this.tm); clearInterval(this.clock); this.root.remove(); }
+  destroy() { this.gone = true; this.stop?.(); this.off?.(); clearTimeout(this.tm); clearInterval(this.clock); this.root.remove(); }
 }

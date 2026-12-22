@@ -10,22 +10,22 @@ export const tileImg = (name, w, extra = '') => `<img class="tile" src="${img(na
 /** Adın yanında bot işareti. */
 export const BOT_ICON = `<img class="boti" src="${ART}avatar_robot.png" alt="bot" draggable="false">`;
 /** photo: "avatar:kedi" ya da hesap fotoğrafının adresi; bot: adından seçilen hazır avatar. */
-export function avatar({ name = '', initials = name.slice(0, 1).toLocaleUpperCase('tr'), hue, level, active, turnStart, turnSeconds = 0, size = 40, photo = null, bot = false }) {
+export function avatar({ name = '', initials = name.slice(0, 1).toLocaleUpperCase('tr'), hue, level, active, turnStart, turnSeconds = 0, size = 40, photo = null, bot = false, frame = null }) {
   const key = bot ? botKey(name || initials) : avatarKey(photo), url = key ? null : avatarUrl(photo);
   if (key && !bot) hue = seatHue(key);   // hazır avatarın zemini her yerde aynı
   const elapsed = (Date.now() - turnStart) / 1000;
   // süre yoksa (botlarla) halka dolu durur
   const ring = active ? `<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21.5" pathLength="100"
       style="${turnSeconds ? `animation-duration:${turnSeconds}s;animation-delay:${-elapsed}s` : 'animation:none'}"/></svg>` : '';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
-    ${key ? `<img class="animal" src="${img(`avatar_${key}`)}" alt="" draggable="false">` : `<span style="font-size:${size * 0.42}px">${esc(initials)}</span>`}${url ? `<img class="photo" src="${esc(url)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${ring}
+  return `<div class="avatar ${frame ? 'framed' : ''}" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${hsb(hue, 0.5, 0.9)},${hsb(hue, 0.75, 0.45)})">
+    ${key ? `<img class="animal" src="${img(`avatar_${key}`)}" alt="" draggable="false">` : `<span style="font-size:${size * 0.42}px">${esc(initials)}</span>`}${url ? `<img class="photo" src="${esc(url)}" alt="" referrerpolicy="no-referrer" draggable="false" onerror="this.remove()">` : ''}${frame ? `<img class="frame" src="${ART}cerceve-${frame}.webp" alt="" draggable="false">` : ''}${ring}
     ${level != null ? `<b class="lvl">${level}</b>` : ''}</div>`;
 }
 
-export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, bot = false, say = null, below = false, bare = false, size = 40, badgeHTML = null }) {
+export function playerCard({ name, detail, initials, hue, level, vertical = false, active = false, badge = null, turnStart = Date.now(), turnSeconds = 0, attrs = '', photo = null, bot = false, frame = null, say = null, below = false, bare = false, size = 40, badgeHTML = null }) {
   // bare: masada kutusuz oyuncu (avatar, ad, puan); seviye rozeti yalnız lobide
   return `<div class="pcard ${bare ? 'bare' : 'glass'} ${say ? 'talk' : ''} ${vertical ? 'v' : 'h'} ${active ? 'glow' : ''}" ${attrs}>
-    ${say ? `<div class="saybub ${below ? 'below' : ''} ${EMOJI[say] ? 'emo' : ''}">${emojiImg(say, 34)}</div>` : ''}${avatar({ name, initials, hue, level, active, turnStart, turnSeconds, photo, bot, size })}
+    ${say ? `<div class="saybub ${below ? 'below' : ''} ${EMOJI[say] ? 'emo' : ''}">${emojiImg(say, 34)}</div>` : ''}${avatar({ name, initials, hue, level, active, turnStart, turnSeconds, photo, bot, size, frame })}
     <div class="ptext"><div class="pname">${bot ? BOT_ICON : ''}${esc(name)}</div><div class="pdetail">${esc(detail)}</div>
     ${badge ? `<div class="pbadge">${esc(badge)}</div>` : ''}</div>${badgeHTML ?? ''}</div>`;
 }

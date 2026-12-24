@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ezan Vaktim: ücretsiz indir</title>
+<meta name="description" content="Namaz vakitleri, ezan bildirimi, kıble, imsakiye ve ana ekran widget'ı. iPhone ve Android için ücretsiz.">
+<meta name="theme-color" content="#4B2E4F">
+<link rel="icon" href="g/simge.webp">
+<style>
+@font-face{font-family:Afis;src:url(g/bebas-neue-latin-ext-400-normal.woff2);unicode-range:U+0100-0130,U+0132-02FF;font-display:swap}
+@font-face{font-family:Afis;src:url(g/bebas-neue-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+2000-206F;font-display:swap}
+@font-face{font-family:Yazi;src:url(g/oleo-script-latin-ext-700-normal.woff2);unicode-range:U+0100-0130,U+0132-02FF;font-display:swap}
+@font-face{font-family:Yazi;src:url(g/oleo-script-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+0131,U+2000-206F;font-display:swap}
+:root{--mor:#4B2E4F;--koyu:#231820;--krem:#F1E4C8;--hardal:#E8B04A;--kiremit:#A8401C}
+*{box-sizing:border-box;margin:0}
+body{background:var(--koyu);color:var(--krem);font:500 18px/1.5 -apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}
+.yazi{font:700 30px/1.1 Yazi,serif;color:var(--hardal)}
+.afis{font:400 68px/.95 Afis,Impact,sans-serif;letter-spacing:.02em}
+/* Üst bölüm */
+.ust{position:relative;overflow:hidden;background:linear-gradient(var(--mor) 0 46%,#7A3A48 46% 60%,var(--kiremit) 60% 72%,#D9622B 72%)}
+.kap{position:relative;max-width:1080px;margin:0 auto;padding:18px 22px 0}
+.marka{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+.marka img{width:46px;height:46px;border-radius:11px}
+.soz{text-align:center;padding-top:22px}
+.soz h1{margin-top:4px}
+.indir{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:20px}
+.dugme{display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px;width:100%;max-width:340px;padding:0 26px;border-radius:16px;background:var(--hardal);color:#1C1A17;font-weight:700;font-size:19px;text-decoration:none;transition:transform .15s}
+.dugme{white-space:nowrap}
+.dugme:active{transform:scale(.98)}
+.dugme:focus-visible,footer a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.dugme svg{width:24px;height:24px;flex:none}
+.not{font-size:15px;color:#EBDCC0}
+.sahne{position:relative;margin-top:26px;height:520px}
+.sahne .gunes{position:absolute;left:50%;top:22px;width:430px;height:430px;margin-left:-215px;border-radius:50%;background:#F2CF8C}
+.ufuk{position:absolute;left:50%;bottom:0;width:max(100%,1000px);transform:translateX(-50%);display:block}
+.tel{position:relative;width:266px;margin:0 auto;padding:9px;border-radius:44px;background:#17181b;box-shadow:inset 0 0 0 2px #4b4e55,0 22px 40px rgba(20,10,16,.5)}
+.ekran{position:relative;overflow:hidden;border-radius:36px;padding-top:26px}
+.ekran:before{content:"";position:absolute;z-index:1;top:9px;left:50%;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#0b0b0c}
+.ekran img{display:block;width:100%}
+/* Özellikler */
+.krem{background:var(--krem);color:#1C1A17}
+.krem .yazi{color:var(--kiremit)}
+.bolum{max-width:1080px;margin:0 auto;padding:64px 22px;display:grid;gap:30px;align-items:center;justify-items:center;text-align:center}
+.bolum .afis{font-size:56px}
+.bolum p:last-child{margin:12px auto 0;max-width:32ch}
+.wid{width:min(100%,360px);display:grid;gap:14px}
+.wid img{width:100%;display:block;border-radius:24px;box-shadow:0 14px 28px rgba(20,10,16,.3)}
+.cift{display:flex;justify-content:center;gap:14px}
+.cift .tel{width:min(44vw,220px);margin:0;padding:6px;border-radius:30px;box-shadow:inset 0 0 0 2px #4b4e55,0 14px 26px rgba(20,10,16,.35)}
+.cift .ekran{border-radius:25px;padding-top:18px}.cift .ekran:before{top:6px;width:8px;height:8px;margin-left:-4px}
+.son{background:var(--mor);padding:60px 22px 34px;text-align:center}
+footer{margin-top:44px;font-size:15px;display:flex;justify-content:center;gap:26px}
+footer a{padding:12px 4px}
+/* Aşağı kayınca altta kalan düğme */
+.sabit{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--koyu);display:flex;justify-content:center;transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility .25s}
+.sabit.acik{transform:none;visibility:visible}
+.sabit .dugme{min-height:54px}
+/* Hangi cihaz: betik <html>'e yazar; bilinmiyorsa iki düğme de görünür */
+.ios .d-android,.android .d-ios{display:none}
+@media(max-width:350px){.dugme{font-size:17px;padding:0 14px}.afis{font-size:58px}.bolum .afis{font-size:48px}}
+@media(min-width:820px){
+ .ust{background:linear-gradient(var(--mor) 0 52%,#7A3A48 52% 66%,var(--kiremit) 66% 80%,#D9622B 80%)}
+ .kap{display:grid;grid-template-columns:1fr 440px;column-gap:40px;padding-top:28px}.marka{grid-column:1/-1}
+ .ufuk{bottom:calc(-27vw - 10px)}
+ .soz{text-align:left;padding-top:70px}.soz .afis{font-size:112px}.yazi{font-size:40px}
+ .indir{flex-direction:row;flex-wrap:wrap;align-items:center;margin-top:28px}.dugme{width:auto}.not{width:100%}
+ .sahne{margin-top:10px;height:660px}.sahne .tel{width:312px}.sahne .gunes{width:500px;height:500px;margin-left:-250px;top:40px}
+ .bolum{grid-template-columns:1fr 1fr;gap:60px;padding:96px 22px;text-align:left}.bolum .afis{font-size:80px}.bolum p:last-child{margin-left:0}
+ .ters>:first-child{order:2}
+ .son .indir{justify-content:center}.sabit{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>
+(function(){
+  var u=navigator.userAgent, h=document.documentElement, q=location.search;
+  // iPad kendini Mac gibi tanıtır; dokunmatik olmasından anlaşılır
+  var c=/android/i.test(u)?'android':(/iphone|ipad|ipod/i.test(u)||(/macintosh/i.test(u)&&navigator.maxTouchPoints>1))?'ios':'';
+  if(c)h.className=c;
+  window.CIHAZ=c;
+})();
+</script>
+</head>
+<body>
+<template id="dugmeler">
+  <a class="dugme d-ios" href="https://apps.apple.com/tr/app/id6762052226"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>App Store’dan indir</a>
+  <a class="dugme d-android" href="https://play.google.com/store/apps/details?id=com.ezanvakti.pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Google Play’den indir</a>
+</template>
+
+<header class="ust">
+  <img class="ufuk" src="g/ufuk.svg" alt="">
+  <div class="kap">
+    <div class="marka"><img src="g/simge.webp" alt=""><span id="ad">Ezan Vaktim</span></div>
+    <div class="soz">
+      <p class="yazi">Sıradaki vakit</p>
+      <h1 class="afis">TEK BAKIŞTA</h1>
+      <div class="indir" data-dugme><span class="not">Ücretsiz. Üyelik gerekmez.</span></div>
+    </div>
+    <div class="sahne"><div class="gunes"></div><div class="tel"><div class="ekran" style="background:#a9d8f8"><img src="g/ana.webp" alt="Uygulamanın ana sayfası: sıradaki vakit ve geri sayım"></div></div></div>
+  </div>
+</header>
+
+<main>
+  <section class="krem"><div class="bolum">
+    <div class="wid"><img loading="lazy" src="g/gunduz-buyuk.webp" alt="Gündüz görünümlü büyük widget"><img loading="lazy" src="g/aksam-orta.webp" alt="Akşam görünümlü orta boy widget"></div>
+    <div><p class="yazi">Ana ekranında</p><h2 class="afis">YAŞAYAN CAMİ</h2><p>Uygulamayı açmadan vakitleri gör. Caminin ışığı günün saatine göre değişir.</p></div>
+  </div></section>
+  <section style="background:#173A38"><div class="bolum ters">
+    <div class="cift"><div class="tel"><div class="ekran" style="background:#bae6fd"><img loading="lazy" src="g/namaz-e.webp" alt="Erkekler için resimli namaz anlatımı"></div></div><div class="tel"><div class="ekran" style="background:#bae6fd"><img loading="lazy" src="g/namaz-k.webp" alt="Kadınlar için resimli namaz anlatımı"></div></div></div>
+    <div><p class="yazi">Kadın ve erkek için</p><h2 class="afis">RESİMLİ NAMAZ</h2><p>Namaz ve abdest, Hanefî mezhebine göre adım adım.</p></div>
+  </div></section>
+  <section class="krem"><div class="bolum">
+    <div class="tel"><div class="ekran" style="background:#66220c"><img loading="lazy" src="g/imsakiye.webp" alt="2027 Ramazan imsakiyesi"></div></div>
+    <div><p class="yazi">Sahuru, iftarı</p><h2 class="afis">KAÇIRMA</h2><p>2027 imsakiyesi hazır. Sahur ve iftardan önce hatırlatma alabilirsin.</p></div>
+  </div></section>
+</main>
+
+<section class="son">
+  <p class="yazi">Hayırlı vakitler</p><h2 class="afis">HEMEN İNDİR</h2>
+  <div class="indir" data-dugme></div>
+  <footer><a href="https://lyfalco.github.io/privacy.html">Gizlilik</a><a href="https://lyfalco.github.io/support.html">Destek</a></footer>
+</section>
+<div class="sabit" data-dugme></div>
+
+<script>
+document.querySelectorAll('[data-dugme]').forEach(function(k){k.insertBefore(document.getElementById('dugmeler').content.cloneNode(true),k.firstChild)});
+// Mağazadaki adıyla göster (App Store'da adı farklı)
+if(CIHAZ==='ios')document.getElementById('ad').textContent='Ezan Vakitlerim';
+// Alttaki düğme yalnız telefonda, sayfadaki düğmeler görünmezken
+if(CIHAZ&&'IntersectionObserver' in window){var g=new Set(),s=document.querySelector('.sabit'),o=new IntersectionObserver(function(l){l.forEach(function(e){e.isIntersecting?g.add(e.target):g.delete(e.target)});s.classList.toggle('acik',!g.size)});document.querySelectorAll('.indir').forEach(function(e){o.observe(e)})}
+// Mağazaya kendiliğinden geçiş: telefonda bir kez dener; geri dönünce sayfa kalır. ?onizleme ile kapanır.
+if(CIHAZ&&!/onizleme/.test(location.search)){var gitti;try{gitti=sessionStorage.getItem('gitti');sessionStorage.setItem('gitti','1')}catch(e){gitti='1'}
+  if(!gitti)setTimeout(function(){location.href=document.querySelector('.indir .d-'+CIHAZ).href},1200)}
+</script>
+</body>
+</html>

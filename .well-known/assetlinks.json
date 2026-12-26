@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lyfalco.okeymasa",
+      "sha256_cert_fingerprints": [
+        "94:48:AE:10:87:8E:13:26:9D:40:C7:40:32:1E:81:51:5A:A6:DB:AE:EF:F0:F7:F2:44:E4:AE:8E:A0:31:59:C4",
+        "9A:40:E3:E7:45:61:BB:87:2A:FB:FF:16:77:F2:1F:48:4D:7C:05:31:64:04:5B:25:53:B5:47:64:D7:C6:DB:B6",
+        "0C:C5:EC:17:B3:EA:79:0C:D4:CF:D1:5B:86:AA:9A:D1:66:56:50:9E:BE:E5:30:5D:8F:9A:E3:36:F1:82:2F:7A"
+      ]
+    }
+  }
+]
